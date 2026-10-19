@@ -105,11 +105,16 @@ def negative_table():
     if ensemble:
         best = ensemble["Best Single Model"]
         soft = ensemble["Voting"]["Rules"]["soft"]["0.5"]
+        single_cost = ensemble["Single Models"][best]["Total Cost"]
+        # The JSON field is best-minus-voting, so a negative value means voting
+        # cost more. Spell that out rather than printing a bare signed number,
+        # which read as if voting were cheaper.
+        delta = soft["Total Cost"] - single_cost
+        direction = "worse" if delta > 0 else "better"
         lines.append(
             f"- **Ensemble, {best} single model** — soft voting cost "
-            f"{soft['Total Cost']} vs {ensemble['Single Models'][best]['Total Cost']} "
-            f"for the best single model "
-            f"({soft['Cost vs Best Single']:+d}).")
+            f"{soft['Total Cost']} vs {single_cost} for the best single "
+            f"model, i.e. {abs(delta)} {direction}.")
 
     if seeds and "Comparison (Cost)" in seeds:
         comp = seeds["Comparison (Cost)"]
