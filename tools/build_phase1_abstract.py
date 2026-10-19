@@ -53,40 +53,46 @@ TITLE = PROJECT_TITLE
 ABSTRACT_LINE_SPACING = 1.15
 
 ABSTRACT_PARAGRAPHS = [
-    "Ransomware encrypts files irreversibly, so detection must be early. "
-    "Endpoint agents need client-side monitoring and raise privacy concerns; "
-    "server-side file-operation logs carry metadata only and require nothing on "
-    "clients. Aranyi, Miseta and Szücs (2026) pursued this with fixed "
-    "one-second windows, three raw counts and five classifiers — Decision Tree, "
-    "Random Forest, SVM, AdaBoost and XGBoost — reporting 91.87% sensitivity for "
-    "XGBoost. Three counts and a fixed 0.5 threshold, however, miss slow "
-    "encryption and unseen families and ignore the ten-to-one asymmetry between "
-    "a missed attack and a false alarm.",
+    "Ransomware encrypts files irreversibly, which makes early detection the "
+    "only thing that matters. Endpoint agents need client-side monitoring, and "
+    "administrators often cannot justify it. Server-side file-operation logs "
+    "sidestep the problem: they carry metadata only, and nothing has to be "
+    "installed on client machines. Aranyi, Miseta and Szücs (2026) worked in "
+    "this direction, classifying one-second windows with five classifiers and "
+    "reporting 91.87% sensitivity for XGBoost. The approach has a structural "
+    "weakness. Three counts per window cannot separate an attack window from a "
+    "benign one that happens to share them, and a fixed 0.5 threshold ignores "
+    "the ten-to-one asymmetry between a missed attack and a false alarm.",
 
-    "This project proposes the Adaptive Server-Side Ransomware Detection (ASSRD) "
-    "framework. It replaces the three counts with twenty-six trailing temporal "
-    "features — six aggregate families over 3-, 5-, 10- and 30-second windows, "
-    "plus an active-run length and a burst ratio. Six cost-sensitive classifiers "
-    "are evaluated: those five plus a standardised Logistic Regression as a "
-    "linear control, tuned by stratified cross-validation on recall. The "
-    "threshold is chosen on a validation split by minimising cost, charging a "
-    "missed attack ten times a false alarm (C_FN = 10, C_FP = 1), and reported "
-    "beside the fixed 0.5. Detections are attributed by decision-path and "
-    "permutation importance, and drift is monitored with a Population Stability "
-    "Index supporting offline retraining.",
+    "This project builds on that with the Adaptive Server-Side Ransomware "
+    "Detection (ASSRD) framework. The three counts give way to twenty-six "
+    "trailing temporal features: six aggregate families measured over 3, 5, 10 "
+"and 30 second windows, along with an active-run length and a burst ratio. "
+    "Six cost-sensitive classifiers are compared. The five from the paper form "
+    "the core, and a standardised Logistic Regression joins them as a linear "
+    "control, so the result can be read against a model that cannot carve up "
+    "the feature space. Tuning is by stratified cross-validation scored on "
+    "recall. Operating thresholds are picked on a validation split by "
+    "minimising cost under C_FN = 10 and C_FP = 1, and reported beside the "
+    "fixed 0.5 rather than replacing it. Each detection is attributed to "
+    "feature groups, and drift is tracked with a Population "
+    "Stability Index that supports offline retraining.",
 
-    "A controlled ablation shows the temporal features raise the ROC area from "
-    "0.9564 to 0.9997, sensitivity from 0.5808 to 0.9630, and cut total cost "
-    "from 2504 to 226. Cost-selected thresholds lower cost further: XGBoost "
-    "reaches 62 at sensitivity 0.9925, and Logistic Regression is deployed at "
-    "0.46. Leave-one-family-out testing over five families gives mean zero-shot "
-    "sensitivity 0.8499, and drift monitoring with retraining raises sensitivity "
-    "from 0.9606 to 0.9721 with no false alarms, though the signal lagged about "
-    "6000 seconds. The detector is defeated below roughly fifteen files per "
-    "second, where per-window counts are indistinguishable from benign activity; "
-    "and because attack traffic is emulated rather than executed malware, field "
-    "performance is unestablished. BiLSTM sequence modelling and "
-    "threshold-stability testing are planned, not yet evaluated.",
+    "A controlled ablation shows what the extra features buy. Replacing the "
+    "counts with trailing aggregates lifts the ROC area from 0.9564 to 0.9997, "
+    "sensitivity from 0.5808 to 0.9630, and cuts total cost from 2504 to 226. "
+    "Cost-selected thresholds cut it further: XGBoost reaches 62 at 0.9925 "
+    "sensitivity, and the deployed Logistic Regression runs at 0.46. "
+    "Leave-one-family-out testing across five families gives a mean zero-shot "
+    "sensitivity of 0.8499. Drift monitoring with retraining moves sensitivity "
+    "from 0.9606 to 0.9721 without a false alarm, though the monitor itself "
+    "needed 6000 seconds to react. One failure dominates the rest. Below roughly "
+    "fifteen files per second the detector does not work at all, with a "
+    "sensitivity of 0.0, because at one-second resolution a slow encryptor "
+    "resembles ordinary office work. All attack traffic here is emulated rather "
+    "than executed malware, so none of these figures is a field detection rate. "
+    "BiLSTM sequence modelling and threshold-stability testing are the next "
+    "steps, and neither is implemented yet.",
 ]
 
 KEYWORDS = (
