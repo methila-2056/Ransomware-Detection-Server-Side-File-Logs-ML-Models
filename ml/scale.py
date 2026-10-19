@@ -27,6 +27,7 @@ import pandas as pd
 
 from ml.metrics import binary_metrics, roc_analysis
 from ml.streaming import add_sequence_features, sequence_feature_columns
+from ml.train import SCALED_MODELS
 from ml.traces import DATASET_VARIANTS, build_trace, group_aware_split
 
 # Models whose fit time grows badly with row count.
@@ -66,10 +67,14 @@ def _factory(name, seed):
                              subsample=0.9, tree_method="hist",
                              random_state=seed, eval_metric="logloss",
                              n_jobs=-1)
+    if name == "Logistic Regression":
+        from sklearn.linear_model import LogisticRegression
+        return LogisticRegression(C=1.0, max_iter=2000, random_state=seed)
     raise ValueError(f"unknown model {name}")
 
 
-MODEL_NAMES = ("Decision Tree", "Random Forest", "SVM", "AdaBoost", "XGBoost")
+MODEL_NAMES = ("Decision Tree", "Random Forest", "SVM", "AdaBoost", "XGBoost",
+               "Logistic Regression")
 
 
 def prepare(n_windows, seed=42, attack_ratio=0.05, verbose=True):
@@ -127,7 +132,7 @@ def evaluate_scale(n_windows, seed=42, models=MODEL_NAMES, budget=None,
     records = []
     for name in models:
         model = _factory(name, seed)
-        needs_scaling = name == "SVM"
+        needs_scaling = name in SCALED_MODELS
         trained_on = len(Xtr_full)
 
         if needs_scaling:

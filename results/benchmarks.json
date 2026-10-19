@@ -3,61 +3,69 @@
     "Events Requested": 200000,
     "Events Parsed": 200000,
     "Windows": 4000,
-    "Parse Seconds": 2.178,
-    "Aggregate Seconds": 0.645,
-    "Total Seconds": 2.823,
-    "Events Per Second": 70853,
-    "Windows Per Second": 1417
+    "Parse Seconds": 2.115,
+    "Aggregate Seconds": 0.612,
+    "Total Seconds": 2.727,
+    "Events Per Second": 73342,
+    "Windows Per Second": 1467
   },
   "Features": {
     "Windows": 10000,
     "Feature Columns": 26,
-    "Milliseconds": 18.691,
-    "Windows Per Second": 535031
+    "Milliseconds": 19.405,
+    "Windows Per Second": 515323
   },
   "Inference": {
     "Available": true,
     "Repeats": 200,
     "Models": {
       "decision_tree": {
-        "Mean ms": 0.0953,
-        "P50 ms": 0.0861,
-        "P95 ms": 0.1457,
-        "P99 ms": 0.1727,
-        "Max ms": 0.335,
-        "Windows Per Second": 10491
+        "Mean ms": 0.1126,
+        "P50 ms": 0.0937,
+        "P95 ms": 0.1959,
+        "P99 ms": 0.2596,
+        "Max ms": 0.3227,
+        "Windows Per Second": 8883
       },
       "random_forest": {
-        "Mean ms": 4.8204,
-        "P50 ms": 4.4529,
-        "P95 ms": 7.0027,
-        "P99 ms": 8.008,
-        "Max ms": 11.2991,
-        "Windows Per Second": 207
+        "Mean ms": 4.2633,
+        "P50 ms": 4.0376,
+        "P95 ms": 5.4421,
+        "P99 ms": 6.5303,
+        "Max ms": 9.4263,
+        "Windows Per Second": 235
       },
       "svm": {
-        "Mean ms": 0.7948,
-        "P50 ms": 0.6436,
-        "P95 ms": 1.5106,
-        "P99 ms": 2.0278,
-        "Max ms": 2.0996,
-        "Windows Per Second": 1258
+        "Mean ms": 0.6326,
+        "P50 ms": 0.5105,
+        "P95 ms": 1.1723,
+        "P99 ms": 1.6429,
+        "Max ms": 2.0491,
+        "Windows Per Second": 1581
       },
       "adaboost": {
-        "Mean ms": 15.4869,
-        "P50 ms": 14.9243,
-        "P95 ms": 18.5207,
-        "P99 ms": 23.0699,
-        "Max ms": 23.908,
-        "Windows Per Second": 65
+        "Mean ms": 16.2447,
+        "P50 ms": 15.4659,
+        "P95 ms": 20.1315,
+        "P99 ms": 27.7666,
+        "Max ms": 29.9692,
+        "Windows Per Second": 62
       },
       "xgboost": {
-        "Mean ms": 0.2999,
-        "P50 ms": 0.2775,
-        "P95 ms": 0.4295,
-        "P99 ms": 0.6244,
-        "Max ms": 0.8735,
-        "Windows Per Second": 3334
+        "Mean ms": 0.3256,
+        "P50 ms": 0.2857,
+        "P95 ms": 0.4814,
+        "P99 ms": 0.639,
+        "Max ms": 0.8877,
+        "Windows Per Second": 3071
+      },
+      "logistic_regression": {
+        "Mean ms": 0.1062,
+        "P50 ms": 0.1007,
+        "P95 ms": 0.1332,
+        "P99 ms": 0.2035,
+        "Max ms": 0.2638,
+        "Windows Per Second": 9414
       }
     }
   },

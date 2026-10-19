@@ -39,3 +39,11 @@ XGBoost,test,benign,benign,1900
 XGBoost,test,benign,attack,8
 XGBoost,test,attack,benign,1
 XGBoost,test,attack,attack,113
+Logistic Regression (linear control),validation,benign,benign,1858
+Logistic Regression (linear control),validation,benign,attack,54
+Logistic Regression (linear control),validation,attack,benign,1
+Logistic Regression (linear control),validation,attack,attack,128
+Logistic Regression (linear control),test,benign,benign,1866
+Logistic Regression (linear control),test,benign,attack,42
+Logistic Regression (linear control),test,attack,benign,0
+Logistic Regression (linear control),test,attack,attack,114

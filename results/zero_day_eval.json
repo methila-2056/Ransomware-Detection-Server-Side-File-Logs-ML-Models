@@ -78,6 +78,21 @@
       "Sensitivity Drop": -0.016104
     },
     {
+      "Held Out Family": "lockbit",
+      "Model": "Logistic Regression",
+      "Train Attack Windows": 792,
+      "In Distribution Test Windows": 2692,
+      "Unseen Attack Windows": 138,
+      "Zero Shot Benign Windows": 2157,
+      "In Distribution Sensitivity": 0.943925,
+      "In Distribution Specificity": 0.9949,
+      "In Distribution Cost": 311,
+      "Zero Shot Sensitivity": 0.971014,
+      "Zero Shot Specificity": 0.9949,
+      "Zero Shot Cost": 51,
+      "Sensitivity Drop": -0.027089
+    },
+    {
       "Held Out Family": "notpetya",
       "Model": "Decision Tree",
       "Train Attack Windows": 605,
@@ -151,6 +166,21 @@
       "Zero Shot Specificity": 0.999543,
       "Zero Shot Cost": 851,
       "Sensitivity Drop": 0.099258
+    },
+    {
+      "Held Out Family": "notpetya",
+      "Model": "Logistic Regression",
+      "Train Attack Windows": 605,
+      "In Distribution Test Windows": 2659,
+      "Unseen Attack Windows": 372,
+      "Zero Shot Benign Windows": 2187,
+      "In Distribution Sensitivity": 0.881356,
+      "In Distribution Specificity": 0.999086,
+      "In Distribution Cost": 562,
+      "Zero Shot Sensitivity": 0.967742,
+      "Zero Shot Specificity": 0.999086,
+      "Zero Shot Cost": 122,
+      "Sensitivity Drop": -0.086386
     },
     {
       "Held Out Family": "ryuk",
@@ -228,6 +258,21 @@
       "Sensitivity Drop": 0.027825
     },
     {
+      "Held Out Family": "ryuk",
+      "Model": "Logistic Regression",
+      "Train Attack Windows": 816,
+      "In Distribution Test Windows": 2704,
+      "Unseen Attack Windows": 127,
+      "Zero Shot Benign Windows": 2157,
+      "In Distribution Sensitivity": 0.875686,
+      "In Distribution Specificity": 0.997218,
+      "In Distribution Cost": 686,
+      "Zero Shot Sensitivity": 0.834646,
+      "Zero Shot Specificity": 0.997218,
+      "Zero Shot Cost": 216,
+      "Sensitivity Drop": 0.04104
+    },
+    {
       "Held Out Family": "teslacrypt",
       "Model": "Decision Tree",
       "Train Attack Windows": 489,
@@ -303,6 +348,21 @@
       "Sensitivity Drop": 0.164919
     },
     {
+      "Held Out Family": "teslacrypt",
+      "Model": "Logistic Regression",
+      "Train Attack Windows": 489,
+      "In Distribution Test Windows": 2542,
+      "Unseen Attack Windows": 614,
+      "Zero Shot Benign Windows": 2120,
+      "In Distribution Sensitivity": 0.912322,
+      "In Distribution Specificity": 0.997642,
+      "In Distribution Cost": 375,
+      "Zero Shot Sensitivity": 0.723127,
+      "Zero Shot Specificity": 0.997642,
+      "Zero Shot Cost": 1705,
+      "Sensitivity Drop": 0.189195
+    },
+    {
       "Held Out Family": "wannacry",
       "Model": "Decision Tree",
       "Train Attack Windows": 652,
@@ -376,6 +436,21 @@
       "Zero Shot Specificity": 0.999543,
       "Zero Shot Cost": 201,
       "Sensitivity Drop": -0.01177
+    },
+    {
+      "Held Out Family": "wannacry",
+      "Model": "Logistic Regression",
+      "Train Attack Windows": 652,
+      "In Distribution Test Windows": 2632,
+      "Unseen Attack Windows": 391,
+      "Zero Shot Benign Windows": 2187,
+      "In Distribution Sensitivity": 0.941573,
+      "In Distribution Specificity": 0.998628,
+      "In Distribution Cost": 263,
+      "Zero Shot Sensitivity": 0.938619,
+      "Zero Shot Specificity": 0.998628,
+      "Zero Shot Cost": 243,
+      "Sensitivity Drop": 0.002954
     }
   ],
   "Summary": {
@@ -389,32 +464,32 @@
     ],
     "Per Family": {
       "lockbit": {
-        "Mean Zero Shot Sensitivity": 0.937681,
-        "Mean Zero Shot Specificity": 0.99694,
+        "Mean Zero Shot Sensitivity": 0.943236,
+        "Mean Zero Shot Specificity": 0.9966,
         "Best Model": "SVM",
         "Worst Model": "Decision Tree"
       },
       "notpetya": {
-        "Mean Zero Shot Sensitivity": 0.734409,
-        "Mean Zero Shot Specificity": 0.999177,
-        "Best Model": "AdaBoost",
+        "Mean Zero Shot Sensitivity": 0.773297,
+        "Mean Zero Shot Specificity": 0.999162,
+        "Best Model": "Logistic Regression",
         "Worst Model": "Random Forest"
       },
       "ryuk": {
-        "Mean Zero Shot Sensitivity": 0.88189,
-        "Mean Zero Shot Specificity": 0.997497,
+        "Mean Zero Shot Sensitivity": 0.874016,
+        "Mean Zero Shot Specificity": 0.99745,
         "Best Model": "AdaBoost",
-        "Worst Model": "Decision Tree"
+        "Worst Model": "Logistic Regression"
       },
       "teslacrypt": {
-        "Mean Zero Shot Sensitivity": 0.713355,
-        "Mean Zero Shot Specificity": 0.997264,
+        "Mean Zero Shot Sensitivity": 0.714984,
+        "Mean Zero Shot Specificity": 0.997327,
         "Best Model": "XGBoost",
         "Worst Model": "Decision Tree"
       },
       "wannacry": {
-        "Mean Zero Shot Sensitivity": 0.944757,
-        "Mean Zero Shot Specificity": 0.99872,
+        "Mean Zero Shot Sensitivity": 0.943734,
+        "Mean Zero Shot Specificity": 0.998704,
         "Best Model": "SVM",
         "Worst Model": "AdaBoost"
       }
@@ -436,6 +511,15 @@
         "Mean Zero Shot Sensitivity": 0.824114,
         "Mean Zero Shot Specificity": 0.996662,
         "Mean Zero Shot Cost": 679.2,
+        "Holds Up (mean drop < 0.10)": true
+      },
+      "Logistic Regression": {
+        "Mean Sensitivity Drop": 0.023943,
+        "Worst Drop": 0.189195,
+        "Worst Held Out Family": "teslacrypt",
+        "Mean Zero Shot Sensitivity": 0.88703,
+        "Mean Zero Shot Specificity": 0.997495,
+        "Mean Zero Shot Cost": 467.4,
         "Holds Up (mean drop < 0.10)": true
       },
       "Random Forest": {
@@ -466,9 +550,9 @@
         "Holds Up (mean drop < 0.10)": true
       }
     },
-    "Overall Mean Drop": 0.050171,
-    "Overall Mean Zero Shot Sensitivity": 0.842418,
-    "Overall Mean Zero Shot Specificity": 0.99792,
+    "Overall Mean Drop": 0.0458,
+    "Overall Mean Zero Shot Sensitivity": 0.849854,
+    "Overall Mean Zero Shot Specificity": 0.997849,
     "Any Model Holds Up": true
   }
 }

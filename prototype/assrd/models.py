@@ -29,7 +29,7 @@ Every search runs inside :func:`assrd.compat.threading_backend`. ``loky``
 workers are separate interpreters and would not carry the xgboost/sklearn tag
 patch installed by ``assrd.compat``, so ``GridSearchCV`` over XGBoost would fail
 or silently mis-tag the estimator. The context manager is applied uniformly to
-all five models rather than conditionally, so that tuning behaves identically
+all six models rather than conditionally, so that tuning behaves identically
 regardless of which model is running. Estimator-internal ``n_jobs`` is pinned to
 1 to avoid thread oversubscription inside joblib's own worker threads.
 """
@@ -39,6 +39,7 @@ from __future__ import annotations
 import numpy as np
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -55,6 +56,7 @@ MODEL_NAMES = (
     "svm_calibrated",
     "adaboost",
     "xgboost",
+    "logistic_regression",
 )
 
 MODEL_LABELS = {
@@ -63,11 +65,14 @@ MODEL_LABELS = {
     "svm_calibrated": "Calibrated SVM (RBF, Platt scaling)",
     "adaboost": "AdaBoost",
     "xgboost": "XGBoost",
+    "logistic_regression": "Logistic Regression (linear control)",
 }
 
 #: Features whose scale matters. Tree ensembles are invariant to monotone
-#: rescaling, so only the distance/kernel-based SVM is standardised.
-_STANDARDISE = {"svm_calibrated"}
+#: rescaling; the distance/kernel-based SVM and the linear Logistic Regression
+#: both fit a weighted sum of inputs, so their coefficients depend on feature
+#: scale and the inputs must be standardised.
+_STANDARDISE = {"svm_calibrated", "logistic_regression"}
 
 
 def cost_sample_weights(y, c_fp=C_FP, c_fn=C_FN):
@@ -89,7 +94,7 @@ def build_estimator(name, *, seed=42, n_splits_inner=3):
     """Return the unfitted pipeline for one model.
 
     Every model is wrapped in a :class:`~sklearn.pipeline.Pipeline` so that
-    ``clf__sample_weight`` is a valid fit parameter for all five, and so that
+    ``clf__sample_weight`` is a valid fit parameter for all six, and so that
     scaling (where required) cannot be forgotten at a call site.
     """
     if name not in MODEL_NAMES:
@@ -111,6 +116,14 @@ def build_estimator(name, *, seed=42, n_splits_inner=3):
         )
     elif name == "adaboost":
         clf = AdaBoostClassifier(random_state=seed)
+    elif name == "logistic_regression":
+        # Linear control. The five paper-inspired models are all non-linear,
+        # so without a linear baseline it is impossible to tell whether the
+        # temporal features carry information the trees merely exploit
+        # non-linearly, or carry information at all. max_iter is raised well
+        # above the sklearn default because the optimiser otherwise stops short
+        # of convergence on 29 standardised inputs.
+        clf = LogisticRegression(max_iter=2000, random_state=seed)
     else:  # xgboost
         from xgboost import XGBClassifier
 
@@ -166,6 +179,17 @@ def param_grid(name):
             "clf__subsample": [0.7, 0.9, 1.0],
             "clf__colsample_bytree": [0.7, 1.0],
             "clf__min_child_weight": [1, 5],
+        }
+    if name == "logistic_regression":
+        # 4x2x2x2 = 32 points. Both solvers accept both penalties here, so the
+        # full Cartesian product is valid and no pairing is needed. lbfgs is
+        # excluded because it handles neither l1 nor the class_weight axis
+        # cheaply at this scale.
+        return {
+            "clf__C": [0.01, 0.1, 1.0, 10.0],
+            "clf__penalty": ["l1", "l2"],
+            "clf__solver": ["liblinear", "saga"],
+            "clf__class_weight": [None, "balanced"],
         }
     raise KeyError(name)
 

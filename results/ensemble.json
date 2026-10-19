@@ -1,5 +1,5 @@
 {
-  "Best Single Model": "AdaBoost",
+  "Best Single Model": "Logistic Regression",
   "Single Models": {
     "Decision Tree": {
       "Accuracy": 0.950682,
@@ -30,6 +30,12 @@
       "Sensitivity": 0.934343,
       "Specificity": 0.999117,
       "Total Cost": 392
+    },
+    "Logistic Regression": {
+      "Accuracy": 0.988458,
+      "Sensitivity": 0.952862,
+      "Specificity": 0.997792,
+      "Total Cost": 285
     }
   },
   "Tuned Single Models": {
@@ -62,6 +68,12 @@
       "Sensitivity": 0.939394,
       "Specificity": 0.998675,
       "Total Cost": 363
+    },
+    "Logistic Regression": {
+      "Accuracy": 0.988458,
+      "Sensitivity": 0.952862,
+      "Specificity": 0.997792,
+      "Total Cost": 285
     }
   },
   "Comparison Basis": "Single Models and Voting are scored from identical probability arrays on the same test split at threshold 0.5. Tuned Single Models reports the separately tuned fits and is reference only.",
@@ -71,40 +83,41 @@
       "Random Forest",
       "SVM",
       "AdaBoost",
-      "XGBoost"
+      "XGBoost",
+      "Logistic Regression"
     ],
     "Weights": null,
     "Rules": {
       "soft": {
         "0.5": {
-          "Accuracy": 0.967821,
-          "Sensitivity": 0.846801,
-          "Specificity": 0.999558,
-          "F1 Score": 0.916211,
-          "MCC": 0.901097,
-          "Total Cost": 911,
-          "TP": 503,
-          "TN": 2264,
-          "FP": 1,
-          "FN": 91,
-          "Cost vs Best Single": -616,
-          "Sensitivity vs Best Single": -0.104377
+          "Accuracy": 0.976915,
+          "Sensitivity": 0.893939,
+          "Specificity": 0.998675,
+          "F1 Score": 0.941489,
+          "MCC": 0.9292,
+          "Total Cost": 633,
+          "TP": 531,
+          "TN": 2262,
+          "FP": 3,
+          "FN": 63,
+          "Cost vs Best Single": -348,
+          "Sensitivity vs Best Single": -0.058923
         }
       },
       "hard": {
         "0.5": {
-          "Accuracy": 0.978314,
-          "Sensitivity": 0.897306,
-          "Specificity": 0.999558,
-          "F1 Score": 0.945035,
-          "MCC": 0.933625,
-          "Total Cost": 611,
-          "TP": 533,
-          "TN": 2264,
-          "FP": 1,
-          "FN": 61,
-          "Cost vs Best Single": -316,
-          "Sensitivity vs Best Single": -0.053872
+          "Accuracy": 0.986359,
+          "Sensitivity": 0.941077,
+          "Specificity": 0.998234,
+          "F1 Score": 0.966292,
+          "MCC": 0.95829,
+          "Total Cost": 354,
+          "TP": 559,
+          "TN": 2261,
+          "FP": 4,
+          "FN": 35,
+          "Cost vs Best Single": -69,
+          "Sensitivity vs Best Single": -0.011785
         }
       }
     },
@@ -138,6 +151,12 @@
         "Sensitivity": 0.934343,
         "Specificity": 0.999117,
         "Total Cost": 392
+      },
+      "Logistic Regression": {
+        "Accuracy": 0.988458,
+        "Sensitivity": 0.952862,
+        "Specificity": 0.997792,
+        "Total Cost": 285
       }
     }
   },
@@ -149,16 +168,17 @@
       ],
       "Total Cost": 233
     },
-    "Trials Evaluated": 26,
+    "Trials Evaluated": 57,
     "Uniform All": {
       "Members": [
         "Decision Tree",
         "Random Forest",
         "SVM",
         "AdaBoost",
-        "XGBoost"
+        "XGBoost",
+        "Logistic Regression"
       ],
-      "Total Cost": 324
+      "Total Cost": 334
     },
     "Grid": [
       0.5,

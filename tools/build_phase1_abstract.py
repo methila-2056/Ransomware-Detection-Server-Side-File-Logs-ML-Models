@@ -12,8 +12,9 @@ Every quantitative claim traces to a recorded artefact:
   * results/ablation.json       - 0.956 -> 0.999 AUC, 0.581 -> 0.963 sensitivity,
                                   2504 -> 226 cost (A_counts_only -> B_plus_trailing)
   * results/model_results.json  - XGBoost cost-selected cost 62 at sensitivity 0.9925
-  * models/best_model_info.json - AdaBoost deployed at threshold 0.44, 26 features
-  * results/zero_day_eval.json  - mean zero-shot sensitivity 0.8424 over five families
+  * models/best_model_info.json - Logistic Regression deployed at threshold 0.46,
+                                  26 features, lowest cost (200) at the fixed 0.5
+  * results/zero_day_eval.json  - mean zero-shot sensitivity 0.8499 over five families
   * results/drift.json          - 0.9606 -> 0.9721 after offline retraining,
                                   0.0 false alarms, 6000 s detection delay
   * results/evasion.json        - sensitivity 0.0 at 15 files/second
@@ -85,9 +86,10 @@ ABSTRACT_PARAGRAPHS = [
     "operating characteristic curve from 0.956 to 0.999, lifts sensitivity at "
     "the 0.5 threshold from 0.581 to 0.963, and reduces total cost from 2504 "
     "to 226; cost-selected thresholds lower the cost further, with XGBoost "
-    "reaching a total cost of 62 at a sensitivity of 0.9925, while AdaBoost is "
-    "deployed at a selected threshold of 0.44. Leave-one-family-out testing "
-    "over five families gives a mean zero-shot sensitivity of 0.8424 on a "
+    "reaching a total cost of 62 at a sensitivity of 0.9925, while Logistic "
+    "Regression is deployed at a selected threshold of 0.46 on the lowest "
+    "cost at the fixed 0.5 threshold. Leave-one-family-out testing "
+    "over five families gives a mean zero-shot sensitivity of 0.8499 on a "
     "wholly unseen family, and drift monitoring followed by offline retraining "
     "raises sensitivity from 0.9606 to 0.9721 while incurring no false drift "
     "alarms, although the drift signal itself lagged the induced change by "

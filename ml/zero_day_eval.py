@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from ml.metrics import binary_metrics, compute_cost
+from ml.train import SCALED_MODELS
 from ml.streaming import add_causal_features, add_sequence_features, \
     causal_feature_columns, sequence_feature_columns
 from ml.traces import DATASET_VARIANTS, build_trace, group_aware_split
@@ -40,10 +41,11 @@ def _fit_and_score(X_train, y_train, X_test, y_test, factory, seed=42):
 
 
 def default_factories():
-    """One factory per base model, matching the paper's five."""
+    """One factory per evaluated model: the paper's five plus the linear control."""
     from sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier
     from sklearn.tree import DecisionTreeClassifier
     from sklearn.calibration import CalibratedClassifierCV
+    from sklearn.linear_model import LogisticRegression
     from sklearn.svm import SVC
 
     def xgb(seed):
@@ -62,6 +64,8 @@ def default_factories():
         "AdaBoost": lambda s: AdaBoostClassifier(
             n_estimators=100, learning_rate=0.5, random_state=s),
         "XGBoost": xgb,
+        "Logistic Regression": lambda s: LogisticRegression(
+            C=1.0, max_iter=2000, random_state=s),
     }
 
 
@@ -134,7 +138,7 @@ def leave_one_family_out(df, feature_set="sequence", families=None, seed=42,
         scaler = StandardScaler().fit(Xtr)
 
         for name, factory in factories.items():
-            needs_scaling = name == "SVM"
+            needs_scaling = name in SCALED_MODELS
             Xtr_use = scaler.transform(Xtr) if needs_scaling else Xtr
             Xte_use = scaler.transform(Xte) if needs_scaling else Xte
             Xun_use = scaler.transform(Xun) if needs_scaling else Xun

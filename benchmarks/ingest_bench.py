@@ -132,7 +132,8 @@ def bench_inference(n_windows=2000, repeats=200):
         probe = scaler.transform(probe)
 
     results = {}
-    for name in ("decision_tree", "random_forest", "svm", "adaboost", "xgboost"):
+    for name in ("decision_tree", "random_forest", "svm", "adaboost", "xgboost",
+                 "logistic_regression"):
         path = models_dir / f"{name}.pkl"
         if not path.exists():
             continue

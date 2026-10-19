@@ -92,7 +92,7 @@ jobs:
                   feature_set="counts",
                   verbose=False,
               )
-              assert len(results) == 5, f"expected 5 models, got {len(results)}"
+              assert len(results) == 6, f"expected 6 models, got {len(results)}"
               for r in results:
                   for metric in ("Accuracy", "Sensitivity", "Specificity",
                                  "F1 Score", "Total Cost", "ROC AUC"):

@@ -381,9 +381,10 @@ def test_driver_refuses_to_train_on_a_leaky_split(small_splits, monkeypatch):
 # ---------------------------------------------------------------------------
 # E. Models
 # ---------------------------------------------------------------------------
-def test_all_five_models_are_declared_and_buildable():
+def test_all_six_models_are_declared_and_buildable():
     assert set(models.MODEL_NAMES) == {
-        "decision_tree", "random_forest", "svm_calibrated", "adaboost", "xgboost"}
+        "decision_tree", "random_forest", "svm_calibrated", "adaboost",
+        "xgboost", "logistic_regression"}
     assert set(models.MODEL_LABELS) == set(MODEL_NAMES)
 
     for name in MODEL_NAMES:
@@ -398,12 +399,16 @@ def test_all_five_models_are_declared_and_buildable():
         assert proba.shape == (7, 2)
 
 
-def test_only_the_svm_is_standardised():
-    """Tree ensembles are scale-invariant; rescaling them would be misleading."""
-    assert models._STANDARDISE == {"svm_calibrated"}
+def test_only_distance_and_linear_models_are_standardised():
+    """Tree ensembles are scale-invariant; rescaling them would be misleading.
+
+    The SVM is standardised because its kernel acts on distances, and Logistic
+    Regression because its coefficients weight the raw feature values.
+    """
+    assert models._STANDARDISE == {"svm_calibrated", "logistic_regression"}
     for name in MODEL_NAMES:
         steps = dict(build_estimator(name, seed=0).named_steps)
-        assert ("scaler" in steps) == (name == "svm_calibrated")
+        assert ("scaler" in steps) == (name in models._STANDARDISE)
 
 
 def test_calibrated_svm_produces_calibrated_probabilities():

@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-10-13T05:11:35.314859+00:00",
+  "generated_utc": "2026-10-19T07:53:33.507509+00:00",
   "seed": 42,
   "dataset": "behaviour-faithful emulator (ml.attack_sim); benign profiles transcribed from base paper Table 3; attack profiles modelled from published family characteristics, NOT captured from executed malware",
   "dataset_rows": 15707,
@@ -27,13 +27,14 @@
   },
   "selection_rule": "min(total_cost, avg_latency_ms, -sensitivity, model_name)",
   "threshold_policy": "reported at the paper's fixed 0.5 AND at a validation-split threshold selected against the paper's cost matrix",
-  "best_model": "AdaBoost",
+  "best_model": "Logistic Regression",
   "models_evaluated": [
     "Decision Tree",
     "Random Forest",
     "SVM",
     "AdaBoost",
-    "XGBoost"
+    "XGBoost",
+    "Logistic Regression"
   ],
   "environment": {
     "python": "3.12.10",

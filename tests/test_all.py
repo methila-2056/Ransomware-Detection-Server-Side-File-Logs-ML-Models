@@ -162,9 +162,10 @@ class TestMLTraining(unittest.TestCase):
         )
 
     def test_all_models_train(self):
-        self.assertEqual(len(self.results), 5)
+        self.assertEqual(len(self.results), 6)
         self.assertIn(self.best_name, [
-            "Decision Tree", "Random Forest", "SVM", "AdaBoost", "XGBoost"
+            "Decision Tree", "Random Forest", "SVM", "AdaBoost", "XGBoost",
+            "Logistic Regression"
         ])
         for r in self.results:
             self.assertGreater(r["Accuracy"], 0.5)
@@ -841,7 +842,7 @@ class TestTrainTracePipeline(unittest.TestCase):
                 n_windows=3000, tune=False, output_dir=out,
                 models_dir=out / "models", verbose=False)
 
-            self.assertEqual(len(results), 5)
+            self.assertEqual(len(results), 6)
             self.assertIn(best, [r["Model"] for r in results])
 
             for name in ("run_manifest.json", "dataset_report.json",
@@ -962,7 +963,7 @@ class TestTrainTracePipeline(unittest.TestCase):
                 n_windows=3000, tune=False, feature_set="causal",
                 output_dir=Path(tmp), models_dir=Path(tmp) / "models",
                 verbose=False)
-            self.assertEqual(len(results), 5)
+            self.assertEqual(len(results), 6)
 
     def test_counts_feature_set_reproduces_paper_setup(self):
         import tempfile
@@ -974,7 +975,7 @@ class TestTrainTracePipeline(unittest.TestCase):
                 n_windows=3000, tune=False, feature_set="counts",
                 output_dir=Path(tmp), models_dir=Path(tmp) / "models",
                 verbose=False)
-            self.assertEqual(len(results), 5)
+            self.assertEqual(len(results), 6)
 
 
 class TestZeroDayTransfer(unittest.TestCase):
@@ -1843,7 +1844,7 @@ class TestChartsApi(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
         self.assertIn("models", data)
-        self.assertEqual(len(data["models"]), 5)
+        self.assertEqual(len(data["models"]), 6)
         first = data["models"][0]
         for key in ("Model", "ROC", "PR", "Sweep", "Confusion", "AUC"):
             self.assertIn(key, first)

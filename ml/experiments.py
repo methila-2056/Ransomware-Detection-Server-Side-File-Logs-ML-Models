@@ -37,6 +37,7 @@ import time
 from pathlib import Path
 
 from ml import compat  # noqa: F401  installs xgboost/sklearn tag shim if needed
+from ml.train import SCALED_MODELS
 from ml.stats import (aggregate_seed_results, compare_all_models, run_seeds,
                       stability_report)
 
@@ -49,7 +50,8 @@ FULL_SEEDS = 10
 QUICK_SEEDS = 3
 SPLIT_SEED = 42
 
-MODEL_NAMES = ("Decision Tree", "Random Forest", "SVM", "AdaBoost", "XGBoost")
+MODEL_NAMES = ("Decision Tree", "Random Forest", "SVM", "AdaBoost", "XGBoost",
+               "Logistic Regression")
 
 
 def _factory(name, seed):
@@ -59,6 +61,7 @@ def _factory(name, seed):
     variation reflects the whole pipeline rather than resampling alone.
     """
     from sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier
+    from sklearn.linear_model import LogisticRegression
     from sklearn.tree import DecisionTreeClassifier
 
     if name == "Decision Tree":
@@ -80,6 +83,8 @@ def _factory(name, seed):
         return XGBClassifier(n_estimators=50, max_depth=4, learning_rate=0.1,
                              subsample=0.9, random_state=seed,
                              eval_metric="logloss")
+    if name == "Logistic Regression":
+        return LogisticRegression(C=1.0, max_iter=2000, random_state=seed)
     raise ValueError(f"unknown model {name}")
 
 
@@ -115,7 +120,7 @@ def _fit_all(train_df, val_df, test_df, features):
 
     for name in MODEL_NAMES:
         model = _factory(name, 0)
-        if name == "SVM":
+        if name in SCALED_MODELS:
             model.fit(scaler.transform(Xtr), ytr)
             proba_te = model.predict_proba(scaler.transform(Xte))[:, 1]
             proba_va = model.predict_proba(scaler.transform(Xva))[:, 1]
@@ -371,7 +376,7 @@ def run_ensemble_study(n_windows, seed, output_dir, verbose=True):
     probas_te, probas_va = {}, {}
     for name in MODEL_NAMES:
         model = _factory(name, seed)
-        if name == "SVM":
+        if name in SCALED_MODELS:
             model.fit(scaler.transform(Xtr), ytr)
             probas_te[name] = model.predict_proba(scaler.transform(Xte))[:, 1]
             probas_va[name] = model.predict_proba(scaler.transform(Xva))[:, 1]

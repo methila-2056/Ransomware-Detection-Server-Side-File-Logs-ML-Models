@@ -6,7 +6,8 @@ Journal on Information Security, 2026, 8.
 
 Methodology
 -----------
-- 5 models: Decision Tree, Random Forest, SVM, AdaBoost, XGBoost
+- 6 models: Decision Tree, Random Forest, SVM, AdaBoost, XGBoost, and a
+  standardised Logistic Regression added as a linear control
 - Features: create_count, rename_count, delete_count per 1-second window
 - Classes: 0 = NORMAL, 1 = RANSOMWARE
 - Hyperparameter tuning via GridSearchCV, 5-fold stratified CV (paper Sect. 4.4)
@@ -28,6 +29,7 @@ import numpy as np
 import pandas as pd
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import AdaBoostClassifier, RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -134,6 +136,14 @@ def generate_dataset(n_normal=2000, n_ransomware=2000, seed=None, output_dir=Non
     return df
 
 
+#: Models whose fitted parameters depend on the scale of the inputs. Tree
+#: ensembles are invariant to monotone rescaling of the features, so rescaling
+#: them is unnecessary work; the kernel-based SVM and the linear Logistic
+#: Regression are not. The experiment drivers import this so that every result
+#: file agrees with the training pipeline on which models are standardised.
+SCALED_MODELS = frozenset({"SVM", "Logistic Regression"})
+
+
 def _models_config():
     return {
         "Decision Tree": {
@@ -186,6 +196,22 @@ def _models_config():
                 "gamma": [0, 1.0, 2.0],
             },
             "use_scaled": False,
+        },
+        # Linear control. The five paper-inspired models are all non-linear, so
+        # without this baseline there is no way to tell whether the temporal
+        # features carry information the trees exploit non-linearly, or merely
+        # information at all. Standardised for the same reason as the SVM: the
+        # decision boundary is a hyperplane through a weighted sum of inputs,
+        # so the scale of each feature changes the fitted coefficients.
+        "Logistic Regression": {
+            "model": LogisticRegression(max_iter=2000, random_state=RANDOM_STATE),
+            "params": {
+                "C": [0.01, 0.1, 1.0, 10.0],
+                "penalty": ["l1", "l2"],
+                "solver": ["liblinear", "saga"],
+                "class_weight": [None, "balanced"],
+            },
+            "use_scaled": True,
         },
     }
 
@@ -308,7 +334,7 @@ def _select_best(results):
 def train_models(df, output_dir=None, save_artifacts=True, tune=True,
                  cv_folds=CV_FOLDS, verbose=True, models_dir=None,
                  feature_set="sequence", split_positions=None):
-    """Train, tune and evaluate all five models.
+    """Train, tune and evaluate all six models.
 
     When ``tune`` is true a baseline pass with default hyperparameters runs first
     so the before/after comparison of the paper's Table 7 is reproduced.
@@ -700,7 +726,7 @@ def train_on_trace(n_windows=20000, attack_ratio=0.05, seed=RANDOM_STATE,
     """Full evaluation on a generated temporal trace.
 
     Builds the trace, applies sequence features, splits by attack episode so no
-    episode spans the train/test boundary, then trains and evaluates all five
+    episode spans the train/test boundary, then trains and evaluates all six
     models. This is the entry point that produces the reported results.
     """
     from ml.streaming import add_sequence_features

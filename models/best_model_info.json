@@ -1,11 +1,11 @@
 {
-  "model_path": "models/adaboost.pkl",
-  "model_name": "AdaBoost",
+  "model_path": "models/logistic_regression.pkl",
+  "model_name": "Logistic Regression",
   "scaler_path": "models/scaler.pkl",
-  "use_scaled": false,
+  "use_scaled": true,
   "selected_by": "min(total_cost, avg_latency, -sensitivity, model_name)",
   "tied_at_best_cost": [
-    "AdaBoost"
+    "Logistic Regression"
   ],
   "feature_columns": [
     "ops_sum_3s",
@@ -42,9 +42,9 @@
     "Shared Attack Episodes": 0,
     "Leakage Free": true
   },
-  "decision_threshold": 0.44,
+  "decision_threshold": 0.46,
   "paper_threshold": 0.5,
-  "trained_utc": "2026-10-13T05:11:35.158849+00:00",
+  "trained_utc": "2026-10-19T07:53:33.385505+00:00",
   "sklearn_version": "1.6.1",
   "evidence_dir": "results/",
   "provenance": "behaviour-faithful emulator (ml.attack_sim); benign profiles transcribed from base paper Table 3; attack profiles modelled from published family characteristics, NOT captured from executed malware"

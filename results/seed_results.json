@@ -12,7 +12,7 @@
     10
   ],
   "Windows Per Trace": 30000,
-  "Elapsed Seconds": 60.08,
+  "Elapsed Seconds": 64.39,
   "Summary": {
     "Decision Tree": {
       "Accuracy": {
@@ -723,6 +723,148 @@
           "confidence": 0.95
         }
       }
+    },
+    "Logistic Regression": {
+      "Accuracy": {
+        "bootstrap": {
+          "mean": 0.978307,
+          "ci_low": 0.974494,
+          "ci_high": 0.982416,
+          "std": 0.006749,
+          "min": 0.968381,
+          "max": 0.990933,
+          "n": 10,
+          "confidence": 0.95
+        },
+        "t_interval": {
+          "mean": 0.978307,
+          "ci_low": 0.973479,
+          "ci_high": 0.983135,
+          "std": 0.006749,
+          "n": 10,
+          "confidence": 0.95
+        }
+      },
+      "Sensitivity": {
+        "bootstrap": {
+          "mean": 0.895034,
+          "ci_low": 0.871951,
+          "ci_high": 0.920076,
+          "std": 0.041627,
+          "min": 0.82906,
+          "max": 0.966722,
+          "n": 10,
+          "confidence": 0.95
+        },
+        "t_interval": {
+          "mean": 0.895034,
+          "ci_low": 0.865256,
+          "ci_high": 0.924812,
+          "std": 0.041627,
+          "n": 10,
+          "confidence": 0.95
+        }
+      },
+      "Specificity": {
+        "bootstrap": {
+          "mean": 0.998256,
+          "ci_low": 0.997659,
+          "ci_high": 0.998817,
+          "std": 0.001012,
+          "min": 0.996679,
+          "max": 1.0,
+          "n": 10,
+          "confidence": 0.95
+        },
+        "t_interval": {
+          "mean": 0.998256,
+          "ci_low": 0.997533,
+          "ci_high": 0.99898,
+          "std": 0.001012,
+          "n": 10,
+          "confidence": 0.95
+        }
+      },
+      "Precision": {
+        "bootstrap": {
+          "mean": 0.992277,
+          "ci_low": 0.989803,
+          "ci_high": 0.994651,
+          "std": 0.004222,
+          "min": 0.986139,
+          "max": 1.0,
+          "n": 10,
+          "confidence": 0.95
+        },
+        "t_interval": {
+          "mean": 0.992277,
+          "ci_low": 0.989256,
+          "ci_high": 0.995297,
+          "std": 0.004222,
+          "n": 10,
+          "confidence": 0.95
+        }
+      },
+      "F1 Score": {
+        "bootstrap": {
+          "mean": 0.940677,
+          "ci_low": 0.928143,
+          "ci_high": 0.954237,
+          "std": 0.022673,
+          "min": 0.903376,
+          "max": 0.979764,
+          "n": 10,
+          "confidence": 0.95
+        },
+        "t_interval": {
+          "mean": 0.940677,
+          "ci_low": 0.924459,
+          "ci_high": 0.956896,
+          "std": 0.022673,
+          "n": 10,
+          "confidence": 0.95
+        }
+      },
+      "ROC AUC": {
+        "bootstrap": {
+          "mean": 0.993641,
+          "ci_low": 0.992191,
+          "ci_high": 0.994923,
+          "std": 0.002344,
+          "min": 0.989188,
+          "max": 0.996118,
+          "n": 10,
+          "confidence": 0.95
+        },
+        "t_interval": {
+          "mean": 0.993641,
+          "ci_low": 0.991964,
+          "ci_high": 0.995317,
+          "std": 0.002344,
+          "n": 10,
+          "confidence": 0.95
+        }
+      },
+      "Total Cost": {
+        "bootstrap": {
+          "mean": 557.8,
+          "ci_low": 445.34,
+          "ci_high": 660.12,
+          "std": 184.565436,
+          "min": 204.0,
+          "max": 803.0,
+          "n": 10,
+          "confidence": 0.95
+        },
+        "t_interval": {
+          "mean": 557.8,
+          "ci_low": 425.769841,
+          "ci_high": 689.830159,
+          "std": 184.565436,
+          "n": 10,
+          "confidence": 0.95
+        }
+      }
     }
   },
   "Sensitivity Stability": {
@@ -763,6 +905,15 @@
         "Min": 0.824786,
         "Max": 0.971714,
         "Range": 0.146928,
+        "Stable": false
+      },
+      {
+        "Model": "Logistic Regression",
+        "Mean": 0.895034,
+        "Std": 0.041627,
+        "Min": 0.82906,
+        "Max": 0.966722,
+        "Range": 0.137662,
         "Stable": false
       },
       {
@@ -817,6 +968,15 @@
         "Stable": true
       },
       {
+        "Model": "Logistic Regression",
+        "Mean": 0.978307,
+        "Std": 0.006749,
+        "Min": 0.968381,
+        "Max": 0.990933,
+        "Range": 0.022552,
+        "Stable": true
+      },
+      {
         "Model": "Decision Tree",
         "Mean": 0.975202,
         "Std": 0.007765,
@@ -838,6 +998,15 @@
         "Min": 431.0,
         "Max": 1007.0,
         "Range": 576.0,
+        "Stable": false
+      },
+      {
+        "Model": "Logistic Regression",
+        "Mean": 557.8,
+        "Std": 184.565436,
+        "Min": 204.0,
+        "Max": 803.0,
+        "Range": 599.0,
         "Stable": false
       },
       {
@@ -899,7 +1068,7 @@
         },
         "alpha": 0.05,
         "significant": true,
-        "holm_adjusted_p": 0.148436,
+        "holm_adjusted_p": 0.185545,
         "significant_after_correction": false
       },
       "Random Forest": {
@@ -958,6 +1127,25 @@
         "significant": false,
         "holm_adjusted_p": 0.328124,
         "significant_after_correction": false
+      },
+      "Logistic Regression": {
+        "n": 10,
+        "mean_difference": 0.027938,
+        "n_better_a": 8,
+        "n_better_b": 2,
+        "n_tied": 0,
+        "wilcoxon": {
+          "statistic": 8.0,
+          "p_value": 0.048828
+        },
+        "paired_t": {
+          "statistic": 2.129273,
+          "p_value": 0.062095
+        },
+        "alpha": 0.05,
+        "significant": true,
+        "holm_adjusted_p": 0.195312,
+        "significant_after_correction": false
       }
     }
   },
@@ -982,7 +1170,7 @@
         },
         "alpha": 0.05,
         "significant": true,
-        "holm_adjusted_p": 0.148436,
+        "holm_adjusted_p": 0.185545,
         "significant_after_correction": false
       },
       "Random Forest": {
@@ -1020,7 +1208,7 @@
         },
         "alpha": 0.05,
         "significant": false,
-        "holm_adjusted_p": 0.193359,
+        "holm_adjusted_p": 0.195312,
         "significant_after_correction": false
       },
       "AdaBoost": {
@@ -1041,13 +1229,32 @@
         "significant": false,
         "holm_adjusted_p": 0.335938,
         "significant_after_correction": false
+      },
+      "Logistic Regression": {
+        "n": 10,
+        "mean_difference": -151.1,
+        "n_better_a": 2,
+        "n_better_b": 8,
+        "n_tied": 0,
+        "wilcoxon": {
+          "statistic": 8.0,
+          "p_value": 0.048828
+        },
+        "paired_t": {
+          "statistic": -2.325175,
+          "p_value": 0.045102
+        },
+        "alpha": 0.05,
+        "significant": true,
+        "holm_adjusted_p": 0.195312,
+        "significant_after_correction": false
       }
     }
   },
   "Per Run": [
     {
       "seed": 1,
-      "elapsed_s": 5.96,
+      "elapsed_s": 6.56,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.98012,
@@ -1073,12 +1280,17 @@
           "Accuracy": 0.985371,
           "Recall": 0.939068,
           "Total Cost": 345
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.974869,
+          "Recall": 0.892473,
+          "Total Cost": 607
         }
       }
     },
     {
       "seed": 2,
-      "elapsed_s": 6.2,
+      "elapsed_s": 6.67,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.976904,
@@ -1104,12 +1316,17 @@
           "Accuracy": 0.981595,
           "Recall": 0.913201,
           "Total Cost": 483
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.973295,
+          "Recall": 0.869801,
+          "Total Cost": 722
         }
       }
     },
     {
       "seed": 3,
-      "elapsed_s": 6.28,
+      "elapsed_s": 6.52,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.979222,
@@ -1135,12 +1352,17 @@
           "Accuracy": 0.990933,
           "Recall": 0.97005,
           "Total Cost": 186
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.990933,
+          "Recall": 0.966722,
+          "Total Cost": 204
         }
       }
     },
     {
       "seed": 4,
-      "elapsed_s": 6.16,
+      "elapsed_s": 6.53,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.959238,
@@ -1166,12 +1388,17 @@
           "Accuracy": 0.966095,
           "Recall": 0.811966,
           "Total Cost": 881
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.968381,
+          "Recall": 0.82906,
+          "Total Cost": 803
         }
       }
     },
     {
       "seed": 5,
-      "elapsed_s": 6.03,
+      "elapsed_s": 6.54,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.981926,
@@ -1197,12 +1424,17 @@
           "Accuracy": 0.98853,
           "Recall": 0.945274,
           "Total Cost": 330
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.979145,
+          "Recall": 0.900498,
+          "Total Cost": 600
         }
       }
     },
     {
       "seed": 6,
-      "elapsed_s": 6.16,
+      "elapsed_s": 6.53,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.963786,
@@ -1228,12 +1460,17 @@
           "Accuracy": 0.983507,
           "Recall": 0.931579,
           "Total Cost": 397
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.982072,
+          "Recall": 0.921053,
+          "Total Cost": 455
         }
       }
     },
     {
       "seed": 7,
-      "elapsed_s": 5.98,
+      "elapsed_s": 6.38,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.972983,
@@ -1259,12 +1496,17 @@
           "Accuracy": 0.993246,
           "Recall": 0.973422,
           "Total Cost": 163
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.986847,
+          "Recall": 0.948505,
+          "Total Cost": 316
         }
       }
     },
     {
       "seed": 8,
-      "elapsed_s": 6.05,
+      "elapsed_s": 6.6,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.976208,
@@ -1290,12 +1532,17 @@
           "Accuracy": 0.991078,
           "Recall": 0.959916,
           "Total Cost": 195
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.973978,
+          "Recall": 0.85654,
+          "Total Cost": 682
         }
       }
     },
     {
       "seed": 9,
-      "elapsed_s": 5.67,
+      "elapsed_s": 5.97,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.980611,
@@ -1321,12 +1568,17 @@
           "Accuracy": 0.98695,
           "Recall": 0.936634,
           "Total Cost": 323
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.975391,
+          "Recall": 0.875248,
+          "Total Cost": 633
         }
       }
     },
     {
       "seed": 10,
-      "elapsed_s": 5.6,
+      "elapsed_s": 6.09,
       "models": {
         "Decision Tree": {
           "Accuracy": 0.981024,
@@ -1352,6 +1604,11 @@
           "Accuracy": 0.971357,
           "Recall": 0.848606,
           "Total Cost": 764
+        },
+        "Logistic Regression": {
+          "Accuracy": 0.97816,
+          "Recall": 0.890438,
+          "Total Cost": 556
         }
       }
     }
