@@ -186,21 +186,29 @@ def benchmark_table():
         "| Model | p50 (ms) | p95 (ms) | p99 (ms) | Shares at 1 Hz |",
         "|---|---|---|---|---|",
     ]
+    results = {}
     for name, stats in inference["Models"].items():
         # Half the 1 s tick is reserved, so p99 must fit inside 500 ms.
         shares = int(500.0 / stats["P99 ms"]) if stats["P99 ms"] else 0
+        results[name] = shares
         lines.append(
             f"| {name} | {_fmt(stats['P50 ms'], 3)} | {_fmt(stats['P95 ms'], 3)} | "
             f"{_fmt(stats['P99 ms'], 3)} | {shares} |")
+
+    fastest = max(results, key=results.get)
+    slowest = min(results, key=results.get)
 
     lines.append("")
     lines.append(
         "The base paper states in Sect. 6.3 that latency \"remains within the quasi "
         "real-time range even when extrapolated to scenarios involving several hundred "
         "clients\". That was an extrapolation. This table measures it per model, and "
-        "the answer is strongly model-dependent: the fastest sustains several hundred "
-        "shares and the slowest only single digits. Which model is deployed therefore "
-        "determines whether the paper's scalability claim holds.")
+        "the answer is strongly model-dependent: "
+        f"`{fastest}` sustains **{results[fastest]:,} shares** at 1 Hz while "
+        f"`{slowest}` sustains **{results[slowest]:,}**. Which model is deployed "
+        "therefore determines whether the paper's scalability claim holds. The spread "
+        f"is a factor of {results[fastest] / max(results[slowest], 1):,.0f}, so the "
+        "choice of model is not a detail.")
     return "\n".join(lines)
 
 
