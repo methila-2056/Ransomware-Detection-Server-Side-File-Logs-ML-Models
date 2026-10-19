@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
 from docx.shared import Pt
 
 from build_phase1_report import (
@@ -45,105 +45,107 @@ DOCX_PATH = OUT_DIR / "Phase1_Abstract.docx"
 
 TITLE = PROJECT_TITLE
 
+#: Line spacing for the abstract body, keywords and heading. The report body
+#: uses 1.5; 1.15 is used here because Word renders 12 pt Times New Roman at
+#: about 23.8 pt per line under 1.5, which puts a 27-line abstract at 713 pt
+#: against 697 pt of usable page height and spills onto a second page whatever
+#: the word count. 1.15 brings the same text to roughly 609 pt.
+ABSTRACT_LINE_SPACING = 1.15
+
 ABSTRACT_PARAGRAPHS = [
-    "Ransomware is a serious cybersecurity threat because it encrypts files "
-    "and can cause significant data loss if not detected early. Endpoint-based "
-    "detection requires client-side monitoring, which raises privacy concerns, "
-    "so server-side file-operation logs offer an alternative by recording "
-    "metadata such as file creation, renaming and deletion. Aranyi, Miseta and "
-    "Szücs (2026) investigated this approach using fixed one-second windows and "
-    "five machine-learning models — Decision Tree, Random Forest, Support "
-    "Vector Machine (SVM), AdaBoost and XGBoost — reporting 91.87% sensitivity "
-    "for XGBoost in a simulated file-server environment with sub-millisecond "
-    "inference. However, three raw operation counts per window and a fixed "
-    "decision threshold of 0.5 limit the detection of slow, low-and-slow "
-    "encryption and of previously unseen ransomware families, and a single "
-    "fixed threshold ignores the asymmetry between a missed attack and a false "
-    "alarm.",
+    "Ransomware encrypts files irreversibly, so detection must be early. "
+    "Endpoint agents need client-side monitoring and raise privacy concerns; "
+    "server-side file-operation logs carry metadata only and require nothing on "
+    "clients. Aranyi, Miseta and Szücs (2026) pursued this with fixed "
+    "one-second windows, three raw counts and five classifiers — Decision Tree, "
+    "Random Forest, SVM, AdaBoost and XGBoost — reporting 91.87% sensitivity for "
+    "XGBoost. Three counts and a fixed 0.5 threshold, however, miss slow "
+    "encryption and unseen families and ignore the ten-to-one asymmetry between "
+    "a missed attack and a false alarm.",
 
-    "This project proposes the Adaptive Server-Side Ransomware Detection "
-    "(ASSRD) framework to address these limitations. It replaces the three "
-    "per-second counts with twenty-six trailing temporal features — six "
-    "aggregate families (sum, mean, maximum, active fraction, mean absolute "
-    "first difference and coefficient of variation) over 3-, 5-, 10- and "
-    "30-second windows, together with an active-run-length and a "
-    "short-term-to-baseline burst ratio — so that both burst and slow "
-    "encryption are represented in the decision. Six cost-sensitive classifiers "
-    "are evaluated: the five paper-inspired models named above, which "
-    "constitute the core comparison, together with a standardised Logistic "
-    "Regression added as a linear control, all tuned under stratified "
-    "cross-validation scored on recall. Rather than fixing the operating "
-    "threshold at 0.5, it is selected on the validation split by minimising a "
-    "cost function in which a missed attack is charged ten times a false alarm "
-    "(C_FN = 10, C_FP = 1), with the fixed-threshold result reported alongside "
-    "it for comparison. Detections are attributed to operator-level feature "
-    "groups using decision-path and permutation importance, and distribution "
-    "drift is monitored with a Population Stability Index supporting an offline "
-    "retraining and recovery procedure.",
+    "This project proposes the Adaptive Server-Side Ransomware Detection (ASSRD) "
+    "framework. It replaces the three counts with twenty-six trailing temporal "
+    "features — six aggregate families over 3-, 5-, 10- and 30-second windows, "
+    "plus an active-run length and a burst ratio. Six cost-sensitive classifiers "
+    "are evaluated: those five plus a standardised Logistic Regression as a "
+    "linear control, tuned by stratified cross-validation on recall. The "
+    "threshold is chosen on a validation split by minimising cost, charging a "
+    "missed attack ten times a false alarm (C_FN = 10, C_FP = 1), and reported "
+    "beside the fixed 0.5. Detections are attributed by decision-path and "
+    "permutation importance, and drift is monitored with a Population Stability "
+    "Index supporting offline retraining.",
 
-    "In a controlled ablation, replacing the three per-second counts with "
-    "multi-scale trailing aggregates raises the area under the receiver "
-    "operating characteristic curve from 0.956 to 0.999, lifts sensitivity at "
-    "the 0.5 threshold from 0.581 to 0.963, and reduces total cost from 2504 "
-    "to 226; cost-selected thresholds lower the cost further, with XGBoost "
-    "reaching a total cost of 62 at a sensitivity of 0.9925, while Logistic "
-    "Regression is deployed at a selected threshold of 0.46 on the lowest "
-    "cost at the fixed 0.5 threshold. Leave-one-family-out testing "
-    "over five families gives a mean zero-shot sensitivity of 0.8499 on a "
-    "wholly unseen family, and drift monitoring followed by offline retraining "
-    "raises sensitivity from 0.9606 to 0.9721 while incurring no false drift "
-    "alarms, although the drift signal itself lagged the induced change by "
-    "approximately 6000 seconds. The detector is nonetheless defeated by "
-    "rate-limited encryption below roughly fifteen files per second, where "
-    "per-window counts become indistinguishable from benign activity; this is "
-    "reported as the principal limitation, and because the evaluation uses "
-    "behaviour emulated from published family characteristics rather than "
-    "executed malware, performance in real-world environments remains to be "
-    "established. Planned extensions, not yet implemented or evaluated in this "
-    "study, are BiLSTM-based sequence modelling over the operation-count time "
-    "series and a threshold-stability study across resampled splits.",
+    "A controlled ablation shows the temporal features raise the ROC area from "
+    "0.9564 to 0.9997, sensitivity from 0.5808 to 0.9630, and cut total cost "
+    "from 2504 to 226. Cost-selected thresholds lower cost further: XGBoost "
+    "reaches 62 at sensitivity 0.9925, and Logistic Regression is deployed at "
+    "0.46. Leave-one-family-out testing over five families gives mean zero-shot "
+    "sensitivity 0.8499, and drift monitoring with retraining raises sensitivity "
+    "from 0.9606 to 0.9721 with no false alarms, though the signal lagged about "
+    "6000 seconds. The detector is defeated below roughly fifteen files per "
+    "second, where per-window counts are indistinguishable from benign activity; "
+    "and because attack traffic is emulated rather than executed malware, field "
+    "performance is unestablished. BiLSTM sequence modelling and "
+    "threshold-stability testing are planned, not yet evaluated.",
 ]
 
 KEYWORDS = (
     "Keywords: Ransomware detection; Server-side file-operation logs; Machine "
-    "learning; Temporal features; Multi-scale windowing; Cost-sensitive "
-    "learning; Logistic Regression; Explainability; Concept drift."
+    "learning; Temporal features; Cost-sensitive learning; Logistic Regression; "
+    "Concept drift."
 )
 
 
 # --------------------------------------------------------------------------
 def title_block(doc):
-    """Project title, mirroring the report's title page without the metadata."""
+    """Project title, mirroring the report's title page without the metadata.
+
+    Set at body size rather than the report's 14 pt: at 14 pt the title wraps to
+    two lines and pushes the abstract onto a second page, which defeats the
+    purpose of a one-page abstract. Verified with
+    ``tools/verify_abstract_pages.py``.
+    """
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     _spacing(p, after=6)
-    _set_font(p.add_run(TITLE), 14.0, bold=True)
+    _set_font(p.add_run(TITLE), BODY_PT, bold=True)
 
 
-def abstract_page(doc):
+def abstract_page(doc, line=ABSTRACT_LINE_SPACING):
+    """One-page abstract.
+
+    ``line`` defaults to 1.15 rather than the report's 1.5. Word's rendered line
+    height for 12 pt Times New Roman at 1.5 spacing is about 23.8 pt, which puts
+    a 27-line body at 713 pt against 697 pt of usable page height, so the
+    abstract spills onto a second page whatever the word count. 1.15 spacing
+    brings it back inside one page with room to spare.
+    """
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    _spacing(p, before=6, after=12)
+    _spacing(p, before=6, after=12, line=line)
     _set_font(p.add_run("ABSTRACT"), 14.0, bold=True)
 
     for text in ABSTRACT_PARAGRAPHS:
         para(doc, text)
+        doc.paragraphs[-1].paragraph_format.line_spacing_rule = (
+            WD_LINE_SPACING.MULTIPLE)
+        doc.paragraphs[-1].paragraph_format.line_spacing = line * 1.15
 
     para(doc, "")
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p.paragraph_format.first_line_indent = Pt(36)
-    _spacing(p)
+    _spacing(p, line=line)
     _set_font(p.add_run(KEYWORDS), BODY_PT, italic=True)
 
 
-def build():
+def build(line=ABSTRACT_LINE_SPACING):
     doc = new_document()
     title_block(doc)
-    abstract_page(doc)
+    abstract_page(doc, line=line)
     DOCX_PATH.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(DOCX_PATH))
-    print(f"written: {DOCX_PATH}")
+    print(f"written: {DOCX_PATH} (line spacing {line})")
 
 
 if __name__ == "__main__":

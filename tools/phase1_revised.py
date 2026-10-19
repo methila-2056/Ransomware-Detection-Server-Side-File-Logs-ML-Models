@@ -43,7 +43,9 @@ from docx.text.paragraph import Paragraph
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from build_phase1_abstract import ABSTRACT_PARAGRAPHS, KEYWORDS  # noqa: E402
+from build_phase1_abstract import (  # noqa: E402
+    ABSTRACT_LINE_SPACING, ABSTRACT_PARAGRAPHS, KEYWORDS,
+)
 from build_phase1_report import (  # noqa: E402
     BODY_PT, FONT, _set_font, _spacing,
 )
@@ -340,18 +342,24 @@ def add_future_work(doc) -> list[str]:
 
 
 def add_front_matter(doc) -> list[str]:
-    """Insert the ABSTRACT heading, the abstract and the keywords at the top."""
+    """Insert the ABSTRACT heading, the abstract and the keywords at the top.
+
+    Line spacing is matched to tools/build_phase1_abstract.py rather than the
+    report's 1.5, so the abstract occupies one page here exactly as it does in
+    the standalone file. The two documents are then visually consistent.
+    """
     from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.shared import Pt
 
     body = body_elements(doc)
     first = body[0]
+    line = ABSTRACT_LINE_SPACING
 
     new_elements = []
 
     heading = doc.add_paragraph()
     heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    _spacing(heading, before=0, after=12)
+    _spacing(heading, before=0, after=12, line=line)
     _set_font(heading.add_run("ABSTRACT"), 14.0, bold=True)
     new_elements.append(heading._p)
 
@@ -359,14 +367,14 @@ def add_front_matter(doc) -> list[str]:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         p.paragraph_format.first_line_indent = Pt(36)
-        _spacing(p)
+        _spacing(p, line=line)
         _set_font(p.add_run(text), BODY_PT)
         new_elements.append(p._p)
 
     kw = doc.add_paragraph()
     kw.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     kw.paragraph_format.first_line_indent = Pt(36)
-    _spacing(kw, before=10)
+    _spacing(kw, before=10, line=line)
     _set_font(kw.add_run(KEYWORDS), BODY_PT, italic=True)
     new_elements.append(kw._p)
 
