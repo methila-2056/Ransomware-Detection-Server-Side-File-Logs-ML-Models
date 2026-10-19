@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# runtime artifacts
+demo_server/*
+!demo_server/.gitkeep
+data/detections.db
+
+# SMB testbed: the scaffold is committed, anything it produces at run time is not.
+docker/smb-testbed/smbd.log
+docker/smb-testbed/.env
+
+# Recorded experimental evidence in results/ IS tracked on purpose: every figure
+# quoted in the write-up must be traceable to a committed file.
+# reports/ remains ignored as a scratch/legacy output path.
+
+# os / editor
+.DS_Store
+Thumbs.db

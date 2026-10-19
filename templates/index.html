@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Based Ransomware Detection and Real-Time File Encryption Alert System</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Top Navigation -->
+        <nav class="topnav">
+            <div class="topnav-left">
+                <div class="logo-mark"></div>
+                <span class="topnav-title">RANSOMWARE DETECTION</span>
+                <span class="topnav-divider">|</span>
+                <span class="topnav-subtitle">Server-Side File Operation Monitoring with ML</span>
+            </div>
+            <div class="topnav-right">
+                <span class="paper-ref">Aranyi, Miseta &amp; Szucs (2026) &mdash; J. Inf. Secur., 8</span>
+                <a class="paper-link" href="https://doi.org/10.1186/s13635-026-00229-7" target="_blank" rel="noopener">DOI</a>
+            </div>
+        </nav>
+
+        <!-- Status Strip -->
+        <div class="status-strip">
+            <div class="strip-item">
+                <span class="strip-label">MONITORING</span>
+                <span class="strip-dot stopped" id="monitorDot"></span>
+                <span class="strip-value" id="monitoringStatus">STOPPED</span>
+            </div>
+            <div class="strip-sep"></div>
+            <div class="strip-item">
+                <span class="strip-label">ACTIVE MODEL</span>
+                <span class="strip-value" id="modelName">Loading...</span>
+            </div>
+            <div class="strip-sep"></div>
+            <div class="strip-item">
+                <span class="strip-label">WINDOW</span>
+                <span class="strip-value">1s</span>
+            </div>
+            <div class="strip-sep"></div>
+            <div class="strip-item">
+                <span class="strip-label">LAST UPDATE</span>
+                <span class="strip-value" id="lastUpdate">--</span>
+            </div>
+            <div class="strip-sep"></div>
+            <div class="strip-item">
+                <span class="strip-label">COST MATRIX</span>
+                <span class="strip-value">C<sub>FP</sub>=1 &nbsp; C<sub>FN</sub>=10</span>
+            </div>
+        </div>
+
+        <!-- Main Layout -->
+        <div class="main-layout">
+
+            <!-- LEFT COLUMN -->
+            <div class="col col-left">
+
+                <!-- Detection Status -->
+                <div class="card detection-card" id="detectionPanel">
+                    <div class="card-header">
+                        <span class="card-tag">LIVE</span>
+                        <h2>Detection Status</h2>
+                    </div>
+                    <div class="detection-body">
+                        <div class="detection-icon" id="detectionIcon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                        <div class="detection-label" id="detectionLabel">NORMAL</div>
+                        <div class="confidence-track">
+                            <div class="confidence-fill" id="confidenceFill"></div>
+                        </div>
+                        <div class="confidence-info">
+                            <span>Confidence</span>
+                            <span class="confidence-val" id="confidenceValue">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Metrics -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>File Operations / 1s Window</h2>
+                    </div>
+                    <div class="metrics-row">
+                        <div class="metric m-create">
+                            <div class="metric-top">
+                                <span class="metric-dot create"></span>
+                                <span class="metric-name">CREATE</span>
+                            </div>
+                            <div class="metric-val" id="createCount">0</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar create" id="createBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                        <div class="metric m-rename">
+                            <div class="metric-top">
+                                <span class="metric-dot rename"></span>
+                                <span class="metric-name">RENAME</span>
+                            </div>
+                            <div class="metric-val" id="renameCount">0</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar rename" id="renameBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                        <div class="metric m-delete">
+                            <div class="metric-top">
+                                <span class="metric-dot delete"></span>
+                                <span class="metric-name">DELETE</span>
+                            </div>
+                            <div class="metric-val" id="deleteCount">0</div>
+                            <div class="metric-bar-track">
+                                <div class="metric-bar delete" id="deleteBar" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Controls</h2>
+                    </div>
+                    <div class="controls-grid">
+                        <div class="ctrl-section">
+                            <span class="ctrl-title">Monitoring</span>
+                            <div class="btn-row">
+                                <button class="btn btn-start" id="btnStartMonitor" onclick="startMonitoring()">Start Monitoring</button>
+                                <button class="btn btn-stop" id="btnStopMonitor" onclick="stopMonitoring()" disabled>Stop</button>
+                            </div>
+                        </div>
+                        <div class="ctrl-section">
+                            <span class="ctrl-title">Simulation</span>
+                            <div class="btn-row">
+                                <button class="btn btn-normal" id="btnNormal" onclick="simulateNormal()" disabled>Normal Activity</button>
+                                <button class="btn btn-danger" id="btnRansomware" onclick="simulateRansomware()" disabled>Ransomware</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detection History -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Detection History</h2>
+                    </div>
+                    <div class="history-list" id="historyContainer">
+                        <div class="empty-state">No detections yet. Start monitoring to begin.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="col col-right">
+
+                <!-- Model Performance (Paper Results) -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Model Performance</h2>
+                        <span class="card-badge">3-fold CV + GridSearchCV</span>
+                    </div>
+                    <div class="model-table-wrap">
+                        <table class="model-table" id="modelResults">
+                            <thead>
+                                <tr>
+                                    <th>Model</th>
+                                    <th>Accuracy</th>
+                                    <th>Precision</th>
+                                    <th>Recall<br><small>(Sensitivity)</small></th>
+                                    <th>F1 Score</th>
+                                    <th>ROC AUC</th>
+                                    <th>Cost</th>
+                                    <th>Latency</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modelResultsBody">
+                                <tr><td colspan="8" class="loading-cell">Loading model results...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Confusion Matrices -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Confusion Matrices</h2>
+                        <span class="card-badge">Test Set (20%)</span>
+                    </div>
+                    <div class="cm-grid" id="confusionMatrixGrid">
+                        <div class="empty-state">Train models to view confusion matrices.</div>
+                    </div>
+                </div>
+
+                <!-- Evaluation Curves -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Evaluation Curves</h2>
+                        <span class="card-badge">from results/model_results.json</span>
+                    </div>
+                    <div class="chart-grid">
+                        <div class="chart-cell">
+                            <h3>ROC</h3>
+                            <canvas id="rocChart" width="420" height="260"></canvas>
+                        </div>
+                        <div class="chart-cell">
+                            <h3>Precision &ndash; Recall</h3>
+                            <canvas id="prChart" width="420" height="260"></canvas>
+                        </div>
+                        <div class="chart-cell">
+                            <h3>Metrics by model</h3>
+                            <canvas id="metricsChart" width="420" height="260"></canvas>
+                        </div>
+                        <div class="chart-cell">
+                            <h3>Threshold sweep (lowest-cost model)</h3>
+                            <canvas id="sweepChart" width="420" height="260"></canvas>
+                        </div>
+                        <div class="chart-cell chart-wide">
+                            <h3>Sensitivity vs dataset size</h3>
+                            <canvas id="scaleChart" width="860" height="280"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cost Analysis -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Cost-Sensitive Analysis</h2>
+                        <span class="card-badge">C<sub>TP</sub>=0 &nbsp; C<sub>TN</sub>=0 &nbsp; C<sub>FP</sub>=1 &nbsp; C<sub>FN</sub>=10</span>
+                    </div>
+                    <div class="cost-analysis" id="costAnalysis">
+                        <div class="cost-explain">
+                            <p>As per the paper, ransomware detection requires minimizing false negatives (missed attacks) even at the expense of false positives. The cost matrix assigns <strong>10x weight to false negatives</strong> compared to false positives. The model with the <strong>lowest total cost</strong> is selected as the best.</p>
+                        </div>
+                        <div class="cost-bars" id="costBars"></div>
+                    </div>
+                </div>
+
+                <!-- Paper Reference -->
+                <div class="card card-ref">
+                    <div class="card-header">
+                        <h2>Reference</h2>
+                    </div>
+                    <div class="ref-content">
+                        <p class="ref-title">Ransomware detection based on server-side file operation logs using machine learning</p>
+                        <p class="ref-authors">Aranyi, G., Miseta, T. &amp; Szucs, V.</p>
+                        <p class="ref-journal"><em>Journal on Information Security</em>, 2026, <strong>8</strong> (2026).</p>
+                        <p class="ref-doi"><a href="https://doi.org/10.1186/s13635-026-00229-7" target="_blank" rel="noopener">https://doi.org/10.1186/s13635-026-00229-7</a></p>
+                        <div class="ref-method">
+                            <h4>Methodology (as implemented)</h4>
+                            <ul>
+                                <li>Features: <code>create_count</code>, <code>rename_count</code>, <code>delete_count</code> per 1-second window</li>
+                                <li>Models: Decision Tree, Random Forest, SVM, AdaBoost, XGBoost</li>
+                                <li>Hyperparameter tuning: <code>GridSearchCV</code> optimizing for recall (sensitivity)</li>
+                                <li>Best model selection: Cost matrix analysis (C<sub>FP</sub>=1, C<sub>FN</sub>=10)</li>
+                                <li>Ransomware families: Ryuk, WannaCry, NotPetya, Lockbit, Teslacrypt</li>
+                                <li>Aggregation window: 1 second (quasi real-time)</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-overlay" id="alertOverlay" style="display:none"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="/static/charts.js"></script>
+    <script src="/static/dashboard.js"></script>
+</body>
+</html>

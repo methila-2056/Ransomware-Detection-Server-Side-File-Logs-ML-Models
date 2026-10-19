@@ -1,0 +1,68 @@
+# SMB testbed: Samba file server with vfs_full_audit, plus Fluent Bit.
+#
+# Reproduces the logging half of the base paper's infrastructure (Aranyi et al.
+# 2026, Sect. 4.2): Samba with vfs_full_audit forwarding through Fluent Bit.
+# Benign traffic only. No malware is executed here; the attack side of the
+# evaluation remains the labelled emulator in ml/attack_sim, and keeping the two
+# separate is what makes the provenance of every number in results/ unambiguous.
+#
+# Host ports map to 1445/1139 by default because 445 is commonly already bound on
+# a workstation. The client runs inside the compose network against the service
+# name, so the test does not depend on the host port mapping at all. Set
+# SMB_PORT=445 SMB_PORT2=139 to restore the paper's port numbers.
+
+services:
+  smbd:
+    image: debian:bookworm-slim
+    container_name: ransomware-lab-smbd
+    volumes:
+      - ./smb.conf:/lab/smb.conf:ro
+      - ./entrypoint-smbd.sh:/lab/entrypoint-smbd.sh:ro
+      - audit-logs:/var/log/samba
+    entrypoint: ["bash", "/lab/entrypoint-smbd.sh"]
+    ports:
+      - "${SMB_PORT:-1445}:445"
+      - "${SMB_PORT2:-1139}:139"
+    healthcheck:
+      # Enumerate the share as an anonymous client. Uses the absolute path:
+      # smbclient is not on PATH in a non-login shell.
+      test: ["CMD-SHELL", "/usr/bin/smbclient -L localhost -N -m SMB3 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  fluent-bit:
+    image: fluent/fluent-bit:3.1
+    container_name: ransomware-lab-fluentbit
+    depends_on:
+      smbd:
+        condition: service_healthy
+    volumes:
+      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - audit-logs:/var/log/samba:ro
+
+  # Benign traffic driver. Started on demand with: docker compose --profile test run --rm client
+  client:
+    image: debian:bookworm-slim
+    container_name: ransomware-lab-client
+    profiles: ["test"]
+    depends_on:
+      smbd:
+        condition: service_healthy
+    environment:
+      SMB_HOST: smbd
+      ROUNDS: "${ROUNDS:-25}"
+      CREATE: "${CREATE:-6}"
+      RENAME: "${RENAME:-0.4}"
+      DELETE: "${DELETE:-0.6}"
+      DELAY: "${DELAY:-0.3}"
+    volumes:
+      - ./generate_traffic.py:/lab/generate_traffic.py:ro
+      - ./entrypoint-client.sh:/lab/entrypoint-client.sh:ro
+      - lab-out:/lab/out
+    entrypoint: ["bash", "/lab/entrypoint-client.sh"]
+
+volumes:
+  audit-logs:
+  lab-out:

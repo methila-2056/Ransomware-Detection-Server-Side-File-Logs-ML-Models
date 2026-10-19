@@ -1,0 +1,273 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+
+      - name: Verify estimator compatibility shim
+        run: |
+          python - <<'EOF'
+          import ml.compat as compat
+          import numpy as np
+          from sklearn.model_selection import GridSearchCV, StratifiedKFold
+          from xgboost import XGBClassifier
+
+          print("tags shim applied:", compat.APPLIED)
+          rng = np.random.default_rng(0)
+          X = rng.integers(0, 60, (200, 3))
+          y = (X[:, 0] > 20).astype(int)
+          search = GridSearchCV(
+              XGBClassifier(),
+              {"n_estimators": [5, 10], "max_depth": [2, 3]},
+              cv=StratifiedKFold(5, shuffle=True, random_state=0),
+              scoring="recall", n_jobs=-1,
+          )
+          with compat.thread_backend():
+              search.fit(X, y)
+          print("xgboost + GridSearchCV OK")
+          EOF
+
+      - name: Run tests
+        run: pytest tests/ -q
+
+      - name: Verify tests leave tracked evidence untouched
+        run: |
+          python - <<'EOF'
+          import hashlib, subprocess, sys
+          from pathlib import Path
+
+          tracked = ["results/model_results.csv", "results/run_manifest.json",
+                     "data/training_dataset.csv", "models/best_model.pkl"]
+
+          def snapshot():
+              state = {}
+              for rel in tracked:
+                  p = Path(rel)
+                  state[rel] = (hashlib.sha256(p.read_bytes()).hexdigest()
+                                if p.exists() else None)
+              return state
+
+          before = snapshot()
+          subprocess.run([sys.executable, "-m", "pytest", "tests/", "-q"], check=True)
+          after = snapshot()
+
+          changed = [k for k in before if before[k] != after[k]]
+          if changed:
+              raise SystemExit(f"test run modified tracked artifacts: {changed}")
+          print("no tracked artifact was modified by the test run")
+          EOF
+
+      - name: Verify training pipeline runs end-to-end
+        run: |
+          python - <<'EOF'
+          import tempfile
+          from pathlib import Path
+          from ml.train import generate_dataset, train_models
+
+          # Write into a temporary directory so CI never dirties the checkout.
+          with tempfile.TemporaryDirectory() as tmp:
+              df = generate_dataset(n_normal=60, n_ransomware=60, seed=1, save=False)
+              results, best = train_models(
+                  df,
+                  output_dir=Path(tmp) / "results",
+                  models_dir=Path(tmp) / "models",
+                  tune=False,
+                  feature_set="counts",
+                  verbose=False,
+              )
+              assert len(results) == 5, f"expected 5 models, got {len(results)}"
+              for r in results:
+                  for metric in ("Accuracy", "Sensitivity", "Specificity",
+                                 "F1 Score", "Total Cost", "ROC AUC"):
+                      assert metric in r, f"{r['Model']} missing {metric}"
+              print("training pipeline OK; best model:", best)
+          EOF
+
+      - name: Smoke-test the experiment suite
+        run: |
+          python -m ml.experiments --quick --only ablation \
+            --output-dir "$(mktemp -d)"
+
+      - name: Smoke-test the scale and ingest paths
+        run: |
+          python - <<'EOF'
+          from ml.scale import evaluate_scale
+          from ml.ingest import parse_samba
+
+          # Small scale only: the full 2.5M sweep is a long job run separately.
+          result = evaluate_scale(20_000, budget=5_000,
+                                  models=("Decision Tree",), verbose=False)
+          assert result["Models"][0]["Sensitivity"] > 0.5
+
+          # Cost normalisation must be present at any scale, because raw cost is
+          # not comparable across dataset sizes.
+          for record in result["Models"]:
+              assert "Cost Per Attack Window" in record
+              assert record["Cost Per Attack Window"] > 0
+              assert record["Test Attack Windows"] > 0
+
+          events, report = parse_samba([
+              'Feb  1 20:59:12 z1 smbd_audit[1]: u|ip|s|unlinkat|ok|/a.docx',
+          ])
+          assert report.parsed == 1 and report.operations.get("delete") == 1
+          print("scale and ingest paths OK")
+          EOF
+
+      - name: Validate shell launchers and the docker scaffold
+        run: |
+          # The Windows-only .bat scripts cannot run here, but the POSIX ones must
+          # at least parse, or a broken shebang ships undetected.
+          for script in setup.sh run.sh test.sh docker/smb-testbed/verify.sh; do
+            bash -n "$script" && echo "$script: syntax OK"
+          done
+          chmod +x setup.sh run.sh test.sh docker/smb-testbed/verify.sh
+          python -c "import yaml, sys; yaml.safe_load(open('docker/smb-testbed/docker-compose.yml')); print('docker-compose.yml: valid')" \
+            || echo "docker-compose.yml: PyYAML unavailable, skipped"
+
+  analysis:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Regenerate the full experiment suite
+        run: python -m ml.experiments
+
+      - name: Confirm results are reproducible from committed artefacts
+        run: |
+          python - <<'EOF'
+          import json
+          from pathlib import Path
+
+          required = ["seed_results.json", "ablation.json", "imbalance.json",
+                      "ensemble.json", "model_results.json",
+                      "run_manifest.json", "separability.json",
+                      "dataset_report.json", "zero_day_eval.json",
+                      "evasion.json", "alarm_policy.json", "drift.json",
+                      "multiscale.json", "benchmarks.json",
+                      "ingest_validation.json"]
+          missing = [n for n in required if not (Path("results") / n).exists()]
+          if missing:
+              raise SystemExit(f"missing result files: {missing}")
+
+          # Every model result must carry a full metric set, not just accuracy.
+          results = json.load(open("results/model_results.json"))
+          for r in results:
+              for metric in ("Accuracy", "Sensitivity", "Specificity",
+                             "F1 Score", "Total Cost", "ROC AUC",
+                             "Average Precision", "NPV"):
+                  assert metric in r, f"{r['Model']} missing {metric}"
+
+          # The manifest must record the dataset provenance so a reader can tell
+          # emulator data from captured malware traffic.
+          manifest = json.load(open("results/run_manifest.json"))
+          assert "emulator" in manifest["dataset"].lower(), \
+              "run manifest must state that the dataset is emulated"
+
+          # The episode-aware split must survive into the recorded evidence.
+          # train_models used to re-split the caller's partition by row, which
+          # inflated every reported figure; the artefact now records the check.
+          sep = json.load(open("results/separability.json"))
+          assert sep["leakage_check"]["Leakage Free"] is True, \
+              "an attack episode spans train and test"
+          assert "caller-supplied" in sep["split_policy"], \
+              "the caller-supplied episode-aware split was discarded"
+
+          # Confusion counts must agree with the declared test partition. They
+          # previously summed to 3142 windows against a declared 1932.
+          declared = manifest["split"]["test"]
+          for r in results:
+              total = r["TP"] + r["TN"] + r["FP"] + r["FN"]
+              assert total == declared, \
+                  f"{r['Model']} confusion matrix sums to {total}, " \
+                  f"declared test size is {declared}"
+
+          # Specificity must be defined wherever both classes are present. It
+          # was 0.0 across all 25 zero-day rows and all 11 evasion regimes
+          # because each was scored on attack windows alone.
+          for r in json.load(open("results/zero_day_eval.json"))["Results"]:
+              assert r["Zero Shot Benign Windows"] > 0, \
+                  f"{r['Model']}/{r['Held Out Family']} has no benign reference"
+              assert r["Zero Shot Specificity"] > 0, \
+                  f"{r['Model']}/{r['Held Out Family']} undefined specificity"
+          for r in json.load(open("results/evasion.json"))["Curve"]:
+              assert r["Benign Windows"] > 0, f"{r['Regime']} has no benign block"
+              assert r["Specificity"] > 0, f"{r['Regime']} undefined specificity"
+
+          # The drift monitor must stay quiet on unchanged data.
+          mon = json.load(open("results/drift.json"))["Monitor"]
+          assert mon["False Alarm Rate"] == 0.0, \
+              f"monitor false-alarm rate {mon['False Alarm Rate']}"
+          assert mon["Detection Delay Seconds"] is not None, \
+              "drift detection delay was never measured"
+
+          print("all result artefacts present, self-describing and consistent")
+
+      - name: Build the manuscript from the recorded evidence
+        env:
+          PAPER: ${{ runner.temp }}/paper.docx
+        run: |
+          pip install python-docx
+          python tools/build_manuscript.py --out "$PAPER"
+          python - <<'EOF'
+          import os
+          from docx import Document
+
+          doc = Document(os.environ["PAPER"])
+          parts = [p.text for p in doc.paragraphs]
+          for table in doc.tables:
+              for row in table.rows:
+                  parts.extend(c.text for c in row.cells)
+          text = "\n".join(parts)
+
+          # No unfilled placeholder may survive into a submitted manuscript.
+          for marker in ("[REQ.]", "[FIGURE REQUIRED", "[INSERT MEASURED",
+                         "[DESCRIBE", "[INTERPRET", "[SUMMARISE",
+                         "[ACKNOWLEDGMENT REQUIRED"):
+              assert marker not in text, f"unfilled placeholder: {marker}"
+
+          # No claim may name a method, family or figure the pipeline lacks.
+          for claim in ("BiLSTM", "SHAP", "Page-Hinkley", "Phobos",
+                        "BlackCat"):
+              assert claim not in text, f"unsupported claim present: {claim}"
+
+          # The retracted headline pair. Matched as a claim rather than as a bare
+          # number: 95.61 % and 98.24 % are genuine NPV values in Table IV, and
+          # a substring test would flag them.
+          for claim in ("95.6 % sensitivity", "98.2 % specificity",
+                        "sensitivity of 95.6", "specificity of 98.2",
+                        "95.6% sensitivity", "98.2% specificity"):
+              assert claim not in text, f"retracted claim present: {claim}"
+
+          # The emulated provenance must survive into the manuscript itself.
+          assert "emulator" in text.lower(), \
+              "manuscript does not disclose that attack data is emulated"
+          assert "executed samples" in text.lower(), \
+              "manuscript does not distinguish executed from emulated data"
+
+          assert len(doc.tables) >= 9, "expected the full table set"
+          print(f"manuscript clean: {len(doc.paragraphs)} paragraphs, "
+                f"{len(doc.tables)} tables")
+          EOF

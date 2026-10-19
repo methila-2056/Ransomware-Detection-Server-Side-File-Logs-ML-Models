@@ -1,0 +1,51 @@
+{
+  "model_path": "models/adaboost.pkl",
+  "model_name": "AdaBoost",
+  "scaler_path": "models/scaler.pkl",
+  "use_scaled": false,
+  "selected_by": "min(total_cost, avg_latency, -sensitivity, model_name)",
+  "tied_at_best_cost": [
+    "AdaBoost"
+  ],
+  "feature_columns": [
+    "ops_sum_3s",
+    "ops_mean_3s",
+    "ops_max_3s",
+    "active_frac_3s",
+    "ops_sum_5s",
+    "ops_mean_5s",
+    "ops_max_5s",
+    "active_frac_5s",
+    "ops_sum_10s",
+    "ops_mean_10s",
+    "ops_max_10s",
+    "active_frac_10s",
+    "ops_sum_30s",
+    "ops_mean_30s",
+    "ops_max_30s",
+    "active_frac_30s",
+    "ops_absdelta_mean_3s",
+    "ops_absdelta_mean_5s",
+    "ops_absdelta_mean_10s",
+    "ops_absdelta_mean_30s",
+    "active_run_length",
+    "burst_ratio",
+    "ops_cv_3s",
+    "ops_cv_5s",
+    "ops_cv_10s",
+    "ops_cv_30s"
+  ],
+  "feature_count": 26,
+  "feature_set": "sequence",
+  "split_policy": "caller-supplied (episode-aware where available)",
+  "leakage_check": {
+    "Shared Attack Episodes": 0,
+    "Leakage Free": true
+  },
+  "decision_threshold": 0.44,
+  "paper_threshold": 0.5,
+  "trained_utc": "2026-10-13T05:11:35.158849+00:00",
+  "sklearn_version": "1.6.1",
+  "evidence_dir": "results/",
+  "provenance": "behaviour-faithful emulator (ml.attack_sim); benign profiles transcribed from base paper Table 3; attack profiles modelled from published family characteristics, NOT captured from executed malware"
+}

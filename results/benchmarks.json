@@ -1,0 +1,68 @@
+{
+  "Ingest": {
+    "Events Requested": 200000,
+    "Events Parsed": 200000,
+    "Windows": 4000,
+    "Parse Seconds": 2.178,
+    "Aggregate Seconds": 0.645,
+    "Total Seconds": 2.823,
+    "Events Per Second": 70853,
+    "Windows Per Second": 1417
+  },
+  "Features": {
+    "Windows": 10000,
+    "Feature Columns": 26,
+    "Milliseconds": 18.691,
+    "Windows Per Second": 535031
+  },
+  "Inference": {
+    "Available": true,
+    "Repeats": 200,
+    "Models": {
+      "decision_tree": {
+        "Mean ms": 0.0953,
+        "P50 ms": 0.0861,
+        "P95 ms": 0.1457,
+        "P99 ms": 0.1727,
+        "Max ms": 0.335,
+        "Windows Per Second": 10491
+      },
+      "random_forest": {
+        "Mean ms": 4.8204,
+        "P50 ms": 4.4529,
+        "P95 ms": 7.0027,
+        "P99 ms": 8.008,
+        "Max ms": 11.2991,
+        "Windows Per Second": 207
+      },
+      "svm": {
+        "Mean ms": 0.7948,
+        "P50 ms": 0.6436,
+        "P95 ms": 1.5106,
+        "P99 ms": 2.0278,
+        "Max ms": 2.0996,
+        "Windows Per Second": 1258
+      },
+      "adaboost": {
+        "Mean ms": 15.4869,
+        "P50 ms": 14.9243,
+        "P95 ms": 18.5207,
+        "P99 ms": 23.0699,
+        "Max ms": 23.908,
+        "Windows Per Second": 65
+      },
+      "xgboost": {
+        "Mean ms": 0.2999,
+        "P50 ms": 0.2775,
+        "P95 ms": 0.4295,
+        "P99 ms": 0.6244,
+        "Max ms": 0.8735,
+        "Windows Per Second": 3334
+      }
+    }
+  },
+  "Interpretation": {
+    "Monitoring Headroom": "One tick per second per share. A model's p99 latency must sit far below 1000 ms for many shares to be served by one process.",
+    "Paper Comparison": "The paper reports prediction latencies of 0.00019-0.01208 s (Table 7 context, Sect. 5.3) and extrapolates to several hundred clients without measuring it (Sect. 6.3). The p99 figures here bound that claim directly."
+  }
+}
