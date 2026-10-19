@@ -20,3 +20,7 @@ docker/smb-testbed/.env
 # os / editor
 .DS_Store
 Thumbs.db
+
+# Word lock files, created whenever a .docx in the tree is open in Word.
+~$*.docx
+~$*.doc

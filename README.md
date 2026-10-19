@@ -113,6 +113,10 @@ The base paper collected 2.5 million log entries over 30 days. This project
 evaluates at that same dataset size, and reports how performance varies between
 10,000 windows and 2.5 million.
 
+> This sweep predates the sixth classifier and covers the five paper-inspired
+> models only. It is also a multi-hour job. Re-run it with
+> `python -m ml.scale` if you need Logistic Regression included.
+
 <!-- RESULTS:SCALE -->
 
 Evaluated at up to **2,500,000 windows** — the base paper's dataset size — at a fixed 0.5 threshold.
@@ -200,6 +204,24 @@ These are reported because they constrain what can be claimed:
 - **Ensemble, Logistic Regression single model** — soft voting cost 633 vs 285 for the best single model, i.e. 348 worse.
 - **Model ranking is not statistically distinguishable** — across 10 seeds the largest Holm-adjusted p-value for a cost difference is 1.000, so no model is significantly better than any other.
 
+## Where each addition lives
+
+| Addition | Code |
+|---|---|
+| Sixth classifier (linear control) | `ml/train.py:206` definition · `ml/experiments.py:86` · `ml/scale.py:70` · `ml/zero_day_eval.py:67` · `prototype/assrd/models.py:119` |
+| Which models are standardised | `ml/train.py:144` `SCALED_MODELS`, imported by every driver so they cannot disagree |
+| 26 temporal features | `ml/streaming.py:43` (`add_sequence_features`, windows `(3, 5, 10, 30)`) |
+| Cost-selected threshold | `ml/threshold.py:25` |
+| Phase 1 report | `tools/build_phase1_report.py` → `project phase1/Phase1_Project_Report.docx` |
+| Standalone abstract | `tools/build_phase1_abstract.py` → `project phase1/Phase1_Abstract.docx` |
+| Revised report patch | `tools/phase1_revised.py` → patches `CHAPTER 1_revised.docx` in place |
+| Conference paper | `tools/build_manuscript.py`, `conference/build_paper.py` → `conference/conference_paper.docx` |
+| README tables | `tools/update_readme.py`, regenerated from `results/*.json` |
+
+Every figure in a generated document is read from `results/*.json` at build time,
+so a stale number cannot survive a re-run. The prose around those figures is
+hand-written and is the part to re-check after a pipeline change.
+
 ## Quick start
 
 ### Windows
@@ -223,7 +245,8 @@ These are reported because they constrain what can be claimed:
 ```bash
 pip install -r requirements.txt
 python -m ml.train                  # main evaluation -> results/
-python -m ml.experiments            # seed study, ablation, imbalance, ensemble
+python -m ml.experiments            # seed study, ablation, imbalance, ensemble,
+                                     #   zero-day, evasion, alarm, drift, multiscale
 python -m ml.experiments --quick    # smaller traces, fast check
 python app.py                       # dashboard
 pytest tests/ -q
@@ -301,17 +324,41 @@ monitoring/agent.py       hysteresis, abstention, canary, multi-share
 alerting/                 log, webhook, email, syslog sinks with deduplication
 benchmarks/               ingest, feature and inference latency benchmark
 docker/smb-testbed/       Samba + Fluent Bit scaffold (authored, not executed)
-tools/                    README regeneration, ingestion validation
+data/                     the generated training trace
+results/                  recorded evidence — every reported number
+tools/
+  update_readme.py        regenerates the <!-- RESULTS:… --> blocks below
+  validate_ingest.py      checks the log parsers against their documented syntax
   build_phase1_report.py  Phase 1 report (.docx) generator
   build_phase1_abstract.py  standalone abstract (.docx) generator
   phase1_revised.py       patches the delivered CHAPTER 1_revised.docx
-results/                  recorded evidence — every reported number
-project phase1/           Phase 1 report, its figures, and the abstract
+  build_manuscript.py     conference manuscript (.docx) generator
+  phase1_litsurvey.py     rewrites Chapter 2 in the literature-overview format
+  phase1_references.py    rewrites Chapter 8 in author-year style
+project phase1/           Phase 1 report, revised report, abstract, figures
 conference/               literature survey, figures, conference paper
+reports/                  model result tables
 prototype/                self-contained ASSRD prototype (imports nothing from ml/)
 <!-- RESULTS:TESTS -->
 
 tests/                    162 tests in 29 classes
+
+## Documents
+
+All generated from `results/*.json`; none of these figures is typed by hand.
+
+| Document | Generator | Output |
+|---|---|---|
+| Phase 1 project report | `tools/build_phase1_report.py` | `project phase1/Phase1_Project_Report.docx` |
+| Standalone abstract | `tools/build_phase1_abstract.py` | `project phase1/Phase1_Abstract.docx` |
+| Revised report patch | `tools/phase1_revised.py` | patches `CHAPTER 1_revised.docx` in place |
+| Conference manuscript | `tools/build_manuscript.py` | CI-checked on every run |
+| Literature survey | `conference/` | `literature_review_matrix.md`, `base_paper_analysis.md` |
+
+`CHAPTER 1_revised.docx` is the delivered report as returned and revised by hand —
+no script generates it, so corrections are applied to the file itself rather than
+by regenerating it. Its original is preserved alongside as
+`CHAPTER 1_revised.original.docx`.
 
 ## Reproducing the recorded results
 
@@ -347,6 +394,27 @@ versions and dataset provenance for the main run.
 The full pipeline is deterministic under seed 42 and is exercised by CI on Python
 3.11 and 3.12, which regenerates the evidence and re-checks it against the
 tracked artefacts.
+
+### Two implementations in this repository
+
+This working tree is the **research pipeline**. The deployed Flask application is
+a separate implementation of the same project and is **not** present here:
+
+| | This tree (`ml/`) | Deployed app (`origin/main`) |
+|---|---|---|
+| Model code | `ml/` package, 20 modules | single `ml_engine.py` |
+| Features | 26 temporal features | 5 raw counts (`nc, nw, nr, nm, nu`) |
+| Operations observed | create, rename, delete | create, write, read, rename, delete |
+| Classifiers | 6 | 5 — no Logistic Regression |
+| Threshold | cost-selected | fixed 0.5 |
+| Evidence | `results/*.json`, 17 studies | `models/*.joblib` |
+| Licence | MIT | academic research use |
+
+The two are complementary rather than competing: this tree holds the analysis and
+the documented extensions, while the application tree holds the live service. The
+deployed `ml_engine.py` still carries the paper's original five-count
+configuration, so it does **not** yet contain the temporal features or the
+cost-sensitive threshold described above.
 
 ## Known limitations
 
