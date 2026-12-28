@@ -5,138 +5,218 @@
 [![Flask](https://img.shields.io/badge/Flask-3.1.1-green.svg)](https://flask.palletsprojects.com/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-1.6.1-orange.svg)](https://scikit-learn.org/)
 [![XGBoost](https://img.shields.io/badge/XGBoost-2.1.3-red.svg)](https://xgboost.readthedocs.io/)
+[![Tests: 174 passing](https://img.shields.io/badge/Tests-174%20passing-brightgreen.svg)](#testing)
 
-> Real-time ransomware detection from server-side file operation telemetry using ensemble machine learning models.
+> **Real-time ransomware detection from server-side file operation telemetry using cost-sensitive machine learning.**
 
-## Overview
+An end-to-end research and deployment platform that detects ransomware by observing *how* files are operated on at the server — not by inspecting file contents. Per-second operation counters feed a live six-model ensemble and a 29-feature temporal research engine, with results streamed to an interactive WebSocket dashboard and persisted to SQLite.
 
-This system implements a real-time ransomware detection framework based on server-side file operation logs. By analyzing per-second aggregates of file operations (`nc`, `nw`, `nr`, `nm`, `nu`), the platform leverages multiple supervised machine learning models to identify suspicious activity indicative of ransomware behavior.
+Grounded in **Aranyi, G., Miseta, T., & Szucs, V. (2026)**, *"Ransomware detection based on server-side file operation logs using machine learning"*, Journal on Information Security, 2026:8, DOI `10.1186/s13635-026-00229-7`.
 
-The implementation follows the methodology described in:
+---
 
-**Aranyi, G., Miseta, T., & Szucs, V. (2026).** "Ransomware detection based on server-side file operation logs using machine learning." *Journal on Information Security*, 2026:8.
+## Table of Contents
 
-## Key Features
+- [Why Server-Side Operation Logs](#why-server-side-operation-logs)
+- [Highlights](#highlights)
+- [Dashboard Preview](#dashboard-preview)
+- [System Architecture](#system-architecture)
+- [Dual Inference Design](#dual-inference-design)
+- [Experimental Results](#experimental-results)
+- [Quick Start](#quick-start)
+- [Project Structure](#project-structure)
+- [REST & WebSocket API](#rest--websocket-api)
+- [Testing](#testing)
+- [Limitations & Responsible Use](#limitations--responsible-use)
+- [Documentation](#documentation)
+- [Citation & License](#citation--license)
 
-- **Ensemble ML Pipeline** – Six production-ready models (Random Forest, SVM, Decision Tree, AdaBoost, XGBoost, Logistic Regression) with standardized preprocessing and calibration.
-- **Real-Time Detection** – Live inference over streaming file-operation windows with low-latency WebSocket updates.
-- **Dual Monitoring Modes** – Simulated attack generation for testing and watchdog-based real filesystem monitoring for deployment.
-- **Interactive Dashboard** – Flask + Socket.IO web interface with live metrics, predictions per model, alert stream, and confusion-matrix tracking.
-- **Feature Set** – Uses five operation counters per 1-second window: `nc` (creates), `nw` (writes), `nr` (reads), `nm` (moves/renames), `nu` (updates).
-- **Attack Session Logging** – Persists detection sessions, alerts, and telemetry to SQLite for analysis and reporting.
-- **Research Artifacts** – Includes a full research pipeline (`ml/`), ablations, robustness studies, benchmarks, and manuscript tooling.
+---
+
+## Why Server-Side Operation Logs
+
+Ransomware encrypts files by issuing bursts of create, write, rename and delete operations. Content-based scanners and endpoint agents can be bypassed or run only on the client; server-side operation logs remain observable at the file server, where a bulk encryption spree produces a distinctive statistical footprint.
+
+This project turns that observation into a measurable detection pipeline:
+
+1. Aggregate filesystem activity into **1-second windows**.
+2. Extract operation counts and, in the research pipeline, **26 trailing temporal features** over 3/5/10/30-second horizons.
+3. Score each window with **cost-sensitive models** (`C_FP = 1`, `C_FN = 10`) so a missed attack is penalised ten times more than a false alarm.
+4. Apply **validation-selected thresholds** and raise real-time alerts over Socket.IO.
+
+## Highlights
+
+| Capability | Implementation |
+|---|---|
+| Live detection | 6-model ensemble (`XGBoost` primary) over 5 counters: `nc` create, `nw` write, `nr` read, `nm` rename/move, `nu` delete/unlink |
+| Research detection | 29-feature pipeline (3 raw counts + 26 temporal features) integrated live via `research_engine.py` after a 30-second warmup |
+| Cost sensitivity | `C_FP = 1`, `C_FN = 10`, GridSearchCV with recall scoring, validation-selected decision thresholds |
+| Evaluation | Episode-aware splits, 5-fold CV, cost curves, 6-model comparison, feature ablation, zero-day leave-one-family-out, mimicry, rate-limit and scale stress tests |
+| Monitoring modes | `simulation.py` (4 benign profiles, 5 ransomware families) and `real_monitor.py` (Watchdog-based real folder monitoring) |
+| Persistence & UI | SQLite telemetry, alerts and attack sessions; Flask + Socket.IO dashboard with live metrics, per-model verdicts, confusion matrix and charts |
+| Verification | 174 automated tests passing across `tests/` and `prototype/tests/` |
+
+## Dashboard Preview
+
+![Live Web Dashboard](docs/assets/dashboard.png)
+
+*Dashboard running locally: live operation counters, per-model predictions, runtime metrics and alert feed (dark theme, real-time Socket.IO updates).*
+
+## System Architecture
+
+![System Architecture](docs/assets/architecture.png)
+
+```mermaid
+flowchart LR
+    A["Simulation Source<br/>simulation.py"] --> C["1-Second Windowing<br/>nc, nw, nr, nm, nu"]
+    B["Real Filesystem<br/>real_monitor.py (Watchdog)"] --> C
+    C --> D["Live 5-Feature Ensemble<br/>ml_engine.py<br/>RF / SVM / DT / AdaBoost / XGB / LR"]
+    C --> E["Research 29-Feature Engine<br/>research_engine.py<br/>3 counts + 26 temporal features"]
+    D --> F["Flask + Socket.IO Core<br/>app.py : process_tick()"]
+    E --> F
+    F --> G["Web Dashboard<br/>templates/ + static/"]
+    F --> H["SQLite Store & Alerts<br/>database.py"]
+```
+
+**Data flow:** file operations (simulated or watched on disk) are bucketed into one-second windows. `app.py:process_tick` dispatches each window to both inference engines, updates runtime metrics and confusion counts, logs telemetry periodically to SQLite, and broadcasts a `tick_update` event with all model verdicts and alerts to every connected browser client.
+
+## Dual Inference Design
+
+| Engine | Features | Models | Role |
+|---|---|---|---|
+| Live production ensemble | 5 (`nc, nw, nr, nm, nu`) | Random Forest, SVM, Decision Tree, AdaBoost, XGBoost, Logistic Regression | Immediate low-latency detection; XGBoost drives primary alerts |
+| Research engine (`research_engine.py`) | 29 (3 counts + 26 trailing temporal features from `prototype/assrd/features.py`) | XGBoost, Logistic Regression from `models/research_bundle.joblib` | Temporal/ablation-driven detection, shown live in the model comparison table after 30 seconds of rolling history |
+
+Both engines share the same cost model (`C_FP = 1`, `C_FN = 10`) and emit `prediction`, `probability`, `confidence` and `threshold` in each tick. Switching monitoring modes or resetting metrics clears the rolling buffer.
+
+## Experimental Results
+
+All numbers below are measured on **emulated behavioural traces** (`ml/traces.py`, `prototype/assrd/data.py`) with episode-aware train/validation/test splits, not on real malware samples. This distinction is stated explicitly in `results/run_manifest.json` and `conference/base_paper_analysis.md`.
+
+### Six-Model Comparison (26-sequence features, `results/model_results.csv`)
+
+| Model | Accuracy | Sensitivity | Specificity | F1 | ROC AUC | Total Cost |
+|---|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 98.03% | 96.61% | 98.57% | 96.43% | 99.33% | **200** |
+| AdaBoost | 98.29% | 95.29% | 99.43% | 96.84% | 99.82% | 258 |
+| Random Forest | 97.57% | 92.28% | 99.57% | 95.42% | **99.85%** | 416 |
+| XGBoost | 96.69% | 89.45% | 99.43% | 93.69% | 99.80% | 568 |
+| XGBoost (threshold 0.06) | 98.65% | **99.25%** | 98.43% | 97.59% | 99.80% | 62 |
+
+![Model Metrics](docs/assets/model_metrics.png)
+
+### Cost-Sensitive Ranking vs. Base Paper
+
+The base paper's tuned XGBoost achieved **91.87% sensitivity** (192/209 attack seconds) at **cost 175** on real malware. On our emulated benchmark, the tuned XGBoost operating point reaches **99.25% sensitivity at cost 62** (+7.38 pp sensitivity, ~65% lower cost) — a like-for-like *methodological* comparison, not a claim of superior real-world performance.
+
+![Cost Comparison](docs/assets/cost_bars.png)
+
+![Sensitivity Comparison](docs/assets/sensitivity_bars.png)
+
+### Robustness & Ablation
+
+- **Feature ablation:** raw 3 counts only → AUROC 95.64%, Sensitivity@0.5 58.08%, Cost 2504; adding the 26 temporal features → AUROC **99.97%**, Sensitivity@0.4 **100%**, Cost **113**.
+- **Zero-day (leave-one-family-out):** mean sensitivity **84.99%**, specificity **99.78%**.
+- **Mimicry attack:** sensitivity **79.72%**.
+- **Rate-limited low-and-slow (`<15 ops/s`):** sensitivity collapses to **0%** — documented as an open limitation.
+- **Scale test (2.5M windows):** XGBoost sensitivity 96.70%, specificity 99.88%, AUROC 99.96%; throughput 73,342 events/s, 515,323 windows/s.
+
+![Feature Ablation](docs/assets/ablation.png)
 
 ## Quick Start
 
 ### Prerequisites
 
 - Python 3.12+
-- pip
+- `pip`
 
-### Installation
+### Installation & Run
 
 ```bash
-# Clone the repository
 git clone https://github.com/methila-2056/Ransomware-Detection-Server-Side-File-Logs-ML-Models.git
 cd Ransomware-Detection-Server-Side-File-Logs-ML-Models
-
-# Install dependencies
 pip install -r requirements.txt
-```
-
-### Running the Application
-
-```bash
-# Start the web server
 python app.py
 ```
 
-Navigate to [http://localhost:5000](http://localhost:5000) to access the live dashboard.
+Open **http://localhost:5000**. Use the dashboard controls to start simulation or select real folders, force an attack, adjust speed, or reset metrics.
 
-### Training Models
+### Retrain Models
 
-Pre-trained models are included in `models/`. To retrain from scratch:
+Pre-trained artifacts are committed in `models/` (including `research_bundle.joblib`). To retrain:
 
 ```bash
-# Windows
-train_models.bat
-
-# Or directly
-python ml_engine.py
-```
-
-## Architecture
-
-```text
-┌─────────────┐  WebSocket/HTTP  ┌─────────────────────────────────┐
-│   Browser    │◄────────────────►│  Flask + Flask-SocketIO Server │
-│   Dashboard  │                  │           (app.py)              │
-└─────────────┘                  └─────────────┬─────────────┘
-                                               │
-                        ┌──────────────────────┼──────────────────────┐
-                        │                      │                      │
-                   simulation.py        real_monitor.py         ml_engine.py
-                        │                      │                      │
-                      events              watchdog events      6-model ensemble
-                        │                      │                      │
-                        └──────────┬───────────┴──────────┬───────────┘
-                                   │                      │
-                                database.py           config.py
-                                   │                      │
-                                SQLite DB            Settings
+python ml_engine.py            # 5-feature production ensemble
+python prototype/assrd/phase2.py --help   # 29-feature research pipeline
 ```
 
 ## Project Structure
 
-| Directory/File | Description |
+| Path | Description |
 |---|---|
-| `app.py` | Main Flask application, WebSocket handlers, and inference pipeline |
-| `ml_engine.py` | Production ML engine with 6-model training, loading, and prediction |
-| `ml/` | Research pipeline (training, evaluation, scaling, ensembling, statistics) |
-| `simulation.py` | Ransomware attack simulation with realistic behavioral patterns |
-| `real_monitor.py` | Watchdog-based real-time filesystem monitoring |
-| `database.py` | SQLite persistence for telemetry, alerts, and attack sessions |
-| `models/` | Serialized models, scalers, and metrics artifacts |
-| `templates/` & `static/` | Web dashboard UI and client-side logic |
-| `tests/` | Comprehensive test suite (unit, integration, security) |
-| `reports/`, `results/` | Research outputs, metrics, and visualizations |
+| `app.py` | Flask application, WebSocket handlers, `process_tick()` inference loop and REST API |
+| `ml_engine.py`, `config.py`, `database.py`, `utils.py` | Production ML engine, settings, SQLite persistence and helpers |
+| `simulation.py`, `real_monitor.py`, `monitoring/`, `alerting/` | Simulated attack generator, Watchdog monitor, monitoring and alerting modules |
+| `research_engine.py` | Live 29-feature rolling inference wrapper for `models/research_bundle.joblib` |
+| `ml/` | Research pipeline: traces, attack simulation, streaming features, training, scaling, zero-day eval, statistics |
+| `prototype/assrd/` | ASSRD research experiments: `data.py`, `features.py`, `splits.py`, `models.py`, `metrics.py`, `phase2.py`, `phase3.py`, `ablation.py`, `rebaseline.py` |
+| `models/` | Serialized production models, scalers, `best_model_info.json`, `research_bundle.joblib`, `research_metrics.json` |
+| `results/`, `reports/` | Verified model results, ablation and robustness outputs, run manifests |
+| `templates/`, `static/` | Dashboard HTML, CSS and JavaScript client |
+| `tests/`, `prototype/tests/` | Unit, integration, security and research-pipeline test suites |
+| `conference/` | Base-paper analysis, technical audits and manuscript support material |
+| `benchmarks/`, `scripts/`, `tools/` | Ingestion benchmarks, helper scripts and documentation generators |
+| `docs/assets/` | Architecture diagram, dashboard screenshot and verified evaluation charts |
+| `legacy/` | Superseded early 100%-accuracy toy artifacts, retained for provenance only |
+| `*.pptx` | Original, factually corrected, and professionally redesigned presentation decks |
+| `*.md` (root) | `TECHNICAL.md`, `PAPER.md`, `STRUCTURE.md`, `TRAINING.md`, `ROADMAP.md`, `API_REFERENCE.md`, `DEPLOYMENT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md` |
 
-## Technology Stack
+## REST & WebSocket API
 
-| Component | Technology |
+| REST Endpoint | Purpose |
 |---|---|
-| Backend | Flask 3.1, Flask-SocketIO, Python Socket.IO |
-| Machine Learning | scikit-learn 1.6.1, XGBoost 2.1.3, NumPy, Pandas |
-| Real-time Monitoring | Watchdog 6.0 |
-| Database | SQLite (built-in) |
-| Frontend | Vanilla JavaScript, HTML5, CSS3 |
-| Deployment | Docker, Gunicorn/Eventlet |
+| `GET /api/status` | Mode, model status, `research_loaded`, `research_features`, runtime metrics |
+| `GET /api/history` | Tick history and recent alerts |
+| `GET /api/models` | Model comparison table and `research_metrics` |
+| `GET /api/folders` | Available monitoring folders |
+| `GET /api/monitor_events` | Recent real-monitor file events |
+| `GET /api/stats` | Database statistics, alerts and attack sessions (API key protected when configured) |
+
+**Client → Server WebSocket:** `start_simulation`, `stop_simulation`, `start_monitoring`, `stop_monitoring`, `force_attack`, `set_speed`, `reset_metrics`.
+**Server → Client WebSocket:** `initial_data`, `tick_update`, `mode_status`, `attack_forced`, `speed_updated`, `metrics_reset`.
+
+Full payload schema: see [API_REFERENCE.md](API_REFERENCE.md).
 
 ## Testing
 
 ```bash
-# Run full test suite
-pytest tests/ -v
-
-# Run with coverage
-pytest tests/ --cov=. --cov-report=term-missing
+pytest tests -q             # 61 tests: unit, integration, security
+pytest prototype/tests -q   # 113 passed, 1 skipped (symlinks unavailable on this platform)
 ```
 
-## Contributing
+Total: **174 passing tests**, 1 platform-dependent skip.
 
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on reporting issues, submitting pull requests, and coding standards.
+## Limitations & Responsible Use
 
-## Security
+- **Emulated evaluation only:** training and test traces are synthetically generated from behavioural profiles. No real malware was executed, and no external malware dataset was used. Reported figures demonstrate the method and pipeline, not real-world deployable accuracy.
+- **Low-and-slow attacks:** rate-limited activity below 15 operations/second falls below the detector's signal floor (0% sensitivity in the stress test).
+- **Real monitoring has no ground-truth labels:** live Watchdog mode displays detections without labelled validation.
+- **Defensive research only:** this code is intended for academic study and defensive detection research; it does not implement encryption or offensive capability.
 
-For security considerations and responsible disclosure, please review [SECURITY.md](SECURITY.md).
+## Documentation
 
-## License
+- [API Reference](API_REFERENCE.md) — REST endpoints and WebSocket events
+- [Technical Documentation](TECHNICAL.md) — architecture and implementation details
+- [Paper Notes](PAPER.md) — research narrative aligned with the base paper
+- [Base Paper Analysis](conference/base_paper_analysis.md) — verified author numbers and cost interpretation
+- [Training Guide](TRAINING.md) — dataset generation and model training
+- [Deployment Guide](DEPLOYMENT.md) — deployment considerations
+- [Roadmap](ROADMAP.md) — planned enhancements
+- [Contributing](CONTRIBUTING.md) & [Security](SECURITY.md)
 
-This project is released for **academic research use** only. See [LICENSE](LICENSE) for full terms.
+## Citation & License
 
-## Citation
-
-If you use this work in your research, please cite the original paper:
+If you build on this work, please cite the original paper:
 
 ```bibtex
 @article{aranyi2026ransomware,
@@ -145,6 +225,9 @@ If you use this work in your research, please cite the original paper:
   journal={Journal on Information Security},
   year={2026},
   volume={2026},
-  number={8}
+  number={8},
+  doi={10.1186/s13635-026-00229-7}
 }
 ```
+
+Released for **academic research use only** — see [LICENSE](LICENSE).

@@ -34,3 +34,8 @@ Desktop.ini
 # Environment
 .env
 .env.local
+
+# Generated caches and demo fixtures
+.pytest_cache/
+.video_build/
+demo_server/

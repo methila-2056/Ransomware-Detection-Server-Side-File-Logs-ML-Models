@@ -28,6 +28,7 @@ from simulation import FileOperationSimulator, generate_training_data
 from ml_engine import MLEngine, prepare_training_data
 from database import Database
 from real_monitor import RealFolderMonitor
+import research_engine as research_pipeline
 import config
 
 # ──────────────────────────────────────────────────────────────
@@ -122,6 +123,7 @@ def init_ml_models():
     if ml_engine.load_models():
         print("Loaded pre-trained models successfully.")
         model_comparison = ml_engine.get_model_comparison()
+        _append_research_models()
         return True
 
     print("No saved models found. Training new models...")
@@ -144,11 +146,19 @@ def init_ml_models():
     results = ml_engine.train(X, y, use_grid_search=True)
     ml_engine.save_models()
     model_comparison = ml_engine.get_model_comparison()
+    _append_research_models()
 
     print()
     print("Training complete. Models saved.")
     print("=" * 60)
     return True
+
+
+def _append_research_models():
+    global model_comparison
+    research_names = {row["name"] for row in research_pipeline.research_engine.display_rows()}
+    model_comparison = [row for row in model_comparison if row.get("name") not in research_names]
+    model_comparison.extend(research_pipeline.research_engine.display_rows())
 
 
 # ──────────────────────────────────────────────────────────────
@@ -165,6 +175,8 @@ def process_tick(tick):
     # Run ML inference
     features = [tick["nc"], tick["nw"], tick["nr"], tick["nm"], tick["nu"]]
     predictions = ml_engine.predict(features)
+    research = research_pipeline.research_engine.update(tick["nc"], tick["nm"], tick["nu"])
+    predictions.update(research.get("predictions", {}))
 
     # Check XGBoost prediction
     xgb_pred = predictions.get("xgb", {})
@@ -205,6 +217,10 @@ def process_tick(tick):
         "is_attack": tick.get("is_attack", False),
         "source": tick.get("source", "simulation"),
         "predictions": predictions,
+        "research": {
+            "features_used": research.get("features_used", 0),
+            "warmup_remaining": research.get("warmup_remaining", 0),
+        },
         "file_events": tick.get("file_events", []),
     }
 
@@ -340,6 +356,8 @@ def api_status():
         "simulation_running": simulation_running,
         "monitoring_running": monitoring_running,
         "models_trained": ml_engine.is_trained,
+        "research_loaded": research_pipeline.research_engine.is_loaded,
+        "research_features": research_pipeline.research_engine.feature_count,
         "metrics": metrics,
         "sim_state": simulator.get_state(),
         "monitor_state": real_monitor.get_status(),
@@ -361,6 +379,7 @@ def api_models():
     """Get model comparison data."""
     return jsonify({
         "models": model_comparison,
+        "research_metrics": research_pipeline.research_engine.metrics,
     })
 
 
@@ -567,6 +586,7 @@ def handle_reset_metrics(data=None):
     }
     tick_history = []
     alert_log = []
+    research_pipeline.research_engine.reset()
     emit("metrics_reset", {"status": "reset"})
 
 

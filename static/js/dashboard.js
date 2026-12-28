@@ -51,6 +51,8 @@ const MODEL_DISPLAY = {
     "ada": "AdaBoost",
     "xgb": "XGBoost",
     "lr": "Logistic Regression",
+    "research_xgb": "Research XGB (29-feat)",
+    "research_lr": "Research LR (29-feat)",
 };
 
 // ──────────────────────────────────────────────────────────────
