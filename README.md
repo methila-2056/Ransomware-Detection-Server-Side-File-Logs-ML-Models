@@ -93,21 +93,28 @@ Both engines share the same cost model (`C_FP = 1`, `C_FN = 10`) and emit `predi
 
 All numbers below are measured on **emulated behavioural traces** (`ml/traces.py`, `prototype/assrd/data.py`) with episode-aware train/validation/test splits, not on real malware samples. This distinction is stated explicitly in `results/run_manifest.json` and `conference/base_paper_analysis.md`.
 
-### Six-Model Comparison (26-sequence features, `results/model_results.csv`)
+### Six-Model Comparison (26-sequence features, `results/model_results.csv` + `results/model_results.json`)
 
-| Model | Accuracy | Sensitivity | Specificity | F1 | ROC AUC | Total Cost |
+Every model is evaluated twice: at the **default 0.5 probability threshold** and at its **validation-selected, cost-minimising threshold** (`C_FP = 1`, `C_FN = 10`). A default threshold is *not* cost-optimised — which is why all six default costs exceed the base paper's tuned cost of 175.
+
+| Model | Accuracy (@0.5) | Sensitivity (@0.5) | Cost (@0.5) | Tuned Threshold | Sensitivity (tuned) | Cost (tuned) |
 |---|---:|---:|---:|---:|---:|---:|
-| Logistic Regression | 98.03% | 96.61% | 98.57% | 96.43% | 99.33% | **200** |
-| AdaBoost | 98.29% | 95.29% | 99.43% | 96.84% | 99.82% | 258 |
-| Random Forest | 97.57% | 92.28% | 99.57% | 95.42% | **99.85%** | 416 |
-| XGBoost | 96.69% | 89.45% | 99.43% | 93.69% | 99.80% | 568 |
-| XGBoost (threshold 0.06) | 98.65% | **99.25%** | 98.43% | 97.59% | 99.80% | 62 |
+| XGBoost | 96.69% | 89.45% | 568 | 0.06 | **99.25%** | **62** |
+| AdaBoost | 98.29% | 95.29% | 258 | 0.44 | 98.87% | **98** |
+| Random Forest | 97.57% | 92.28% | 416 | 0.38 | 96.42% | 201 |
+| Logistic Regression | 98.03% | 96.61% | 200 | 0.46 | 96.61% | 204 |
+| SVM | 96.43% | 88.70% | 609 | 0.32 | 90.21% | 531 |
+| Decision Tree | 96.27% | 87.95% | 648 | 0.84 | 87.95% | 648 |
+
+Best ROC-AUC: Random Forest **99.85%**; best default accuracy: AdaBoost **98.29%**.
 
 ![Model Metrics](docs/assets/model_metrics.png)
 
 ### Cost-Sensitive Ranking vs. Base Paper
 
-The base paper's tuned XGBoost achieved **91.87% sensitivity** (192/209 attack seconds) at **cost 175** on real malware. On our emulated benchmark, the tuned XGBoost operating point reaches **99.25% sensitivity at cost 62** (+7.38 pp sensitivity, ~65% lower cost) — a like-for-like *methodological* comparison, not a claim of superior real-world performance.
+The base paper's tuned XGBoost achieved **91.87% sensitivity** (192/209 attack seconds) at **cost 175** on real malware. At the default 0.5 threshold, every model in our benchmark costs more than 175 (200–648) simply because 0.5 is not cost-optimised for `C_FN = 10 C_FP`. After validation-selected threshold tuning, our XGBoost operating point reaches **99.25% sensitivity at cost 62** — an **89% cost reduction from its own untuned 568** — and AdaBoost reaches **98.87% at cost 98**; both tuned operating points fall below 175.
+
+Because the paper's 175 is measured over 209 real attack seconds and our 62 over 1,932 emulated test windows, the absolute costs are **not directly comparable**. The defensible claim is methodological: cost-sensitive threshold tuning cuts cost sharply while maintaining high sensitivity on our benchmark, not superior real-world performance.
 
 ![Cost Comparison](docs/assets/cost_bars.png)
 
