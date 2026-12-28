@@ -19,6 +19,7 @@ Grounded in **Aranyi, G., Miseta, T., & Szucs, V. (2026)**, *"Ransomware detecti
 
 - [Why Server-Side Operation Logs](#why-server-side-operation-logs)
 - [Highlights](#highlights)
+- [Achievements](#achievements)
 - [Dashboard Preview](#dashboard-preview)
 - [System Architecture](#system-architecture)
 - [Dual Inference Design](#dual-inference-design)
@@ -55,6 +56,25 @@ This project turns that observation into a measurable detection pipeline:
 | Monitoring modes | `simulation.py` (4 benign profiles, 5 ransomware families) and `real_monitor.py` (Watchdog-based real folder monitoring) |
 | Persistence & UI | SQLite telemetry, alerts and attack sessions; Flask + Socket.IO dashboard with live metrics, per-model verdicts, confusion matrix and charts |
 | Verification | 174 automated tests passing across `tests/` and `prototype/tests/` |
+
+## Achievements
+
+**Repository** — 107 commits, 215 tracked files on `main`, 174 passing tests.
+
+**System engineering**
+- Built a complete Flask + Socket.IO real-time detection platform with SQLite persistence, dual simulation/Watchdog monitoring modes, live per-model verdicts, alerts and confusion-matrix tracking.
+- Trained and shipped 6 production ML models plus a live 29-feature research engine (`research_engine.py`, `models/research_bundle.joblib`) with 30-second rolling temporal features integrated into the dashboard and REST API.
+- Added one-click Windows startup and training batch scripts, REST/WebSocket API, and a 10-document technical documentation suite.
+
+**Research & measured results (emulated traces, episode-aware split)**
+- Implemented the full ASSRD research pipeline in `prototype/assrd/` (phases 1–3, cost-sensitive thresholds, PSI drift, tree-path/permutation attribution, ablation, zero-day, mimicry, rate-limit and 2.5M-window scale tests).
+- Tuned XGBoost reached **99.25% sensitivity at cost 62** — an **89% cost reduction** from its untuned 568 — with AdaBoost at **98.87% / cost 98**; best ROC-AUC **99.85%** (Random Forest).
+- Temporal features lifted AUROC from **95.64% → 99.97%** and cut ablation cost from **2504 → 113**; zero-day mean sensitivity **84.99%**; throughput **515,323 windows/s** at 2.5M-window scale.
+
+**Presentation & research integrity**
+- Produced three presentation decks: original, factually corrected (107 verified fixes removing unsupported deep-learning/SHAP claims and fabricated numbers), and an 18-slide professional deck with verified charts.
+- Corrected the cost-reporting inconsistency by publishing both default 0.5 and cost-tuned operating points across README, charts and slides, with explicit cross-dataset caveats.
+- Archived superseded 100%-accuracy toy artifacts under `legacy/` while keeping full provenance.
 
 ## Dashboard Preview
 
